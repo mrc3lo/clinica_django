@@ -205,7 +205,7 @@
       <!-- Sugerencias post verificación técnica -->
       <div class="form-group bloque-taller">
         <label class="form-label">Sugerencias para el cliente (post verificación técnica)</label>
-        <div class="form-help" style="margin-bottom:0.5rem;">Recomendaciones una vez revisado el equipo: cambio de componentes, buenos hábitos, mantenciones futuras. Las verá el docente y el cliente las recibe al retirar.</div>
+        <div class="form-help" style="margin-bottom:0.5rem;">Recomendaciones una vez revisado el equipo: cambio de componentes, buenos hábitos, mantenciones futuras. Las verá el docente en la bitácora y las comentas con el cliente al entregar.</div>
         <textarea id="m-sugerencias" class="form-control js-campo" rows="3" maxlength="2000" placeholder="Ej: Se recomienda cambiar el disco duro por un SSD y ampliar la memoria RAM a 8 GB."></textarea>
         <div style="margin-top:0.5rem;"><button class="btn btn-secondary btn-sm js-edicion" onclick="guardarSugerencias()">Guardar sugerencias</button></div>
       </div>
@@ -229,8 +229,8 @@
         </button>
         <div style="display: flex; gap: 0.5rem;">
           <button class="btn btn-outline btn-sm" onclick="AppUtils.closeModal('modal-taller')">Cerrar</button>
-          <button class="btn btn-primary btn-sm" onclick="solicitarVistoBuenoDocente()">
-            Enviar a V°B° Docente (Paso 06) ➔
+          <button class="btn btn-primary btn-sm" onclick="marcarListoParaEntrega()">
+            Marcar listo para entrega ➔
           </button>
         </div>
       </div>
@@ -794,37 +794,41 @@
       }
     }
 
-    async function solicitarVistoBuenoDocente() {
+    // El técnico marca el equipo como listo para entrega. El visto bueno final es la prueba junto al cliente al entregarlo.
+    async function marcarListoParaEntrega() {
       const orden = await ClinicaAPI.getOrdenPorId(ordenActivaId);
       if (orden && !orden.serviciosConfirmados) {
-        AppUtils.showToast('Antes de enviar a V°B°, confirma los servicios con el cliente y completa el checklist.', 'warning');
+        AppUtils.showToast('Antes de marcarlo listo, confirma los servicios con el cliente y completa el checklist.', 'warning');
+        return;
+      }
+      const pendientes = Object.values((orden && orden.checklists) || {}).filter(i => i.res === 'PENDIENTE').length;
+      if (pendientes > 0) {
+        AppUtils.showToast(`Completa el checklist: faltan ${pendientes} ítem(s) por revisar.`, 'warning');
         return;
       }
 
-      // Avisos antes de enviar a calidad
-      const items = Object.values((orden && orden.checklists) || {});
-      const pendientes = items.filter(i => i.res === 'PENDIENTE').length;
+      // Avisos (no bloquean) sobre lo demás de la ficha
       const avisos = [];
-      if (pendientes > 0) avisos.push(`hay ${pendientes} ítem(s) del checklist sin revisar`);
       if (orden && !orden.dispositivo.numeroSerie) avisos.push('falta registrar el número de serie');
       if (orden && orden.encendidoInicial === null) avisos.push('falta verificar si el equipo enciende');
       if (orden && !(orden.sintomas || []).length && !orden.sintomasDetalle) avisos.push('falta tomar los síntomas');
       if (avisos.length > 0) {
         const seguir = await AppUtils.confirmar(
-          `Antes de enviar a V°B° docente: ${avisos.join(', ')}. ¿Enviar de todas formas?`,
-          { titulo: 'Falta información', textoOk: 'Enviar igual', textoCancelar: 'Seguir revisando' }
+          `Antes de marcarlo listo: ${avisos.join(', ')}. ¿Marcar como listo de todas formas?`,
+          { titulo: 'Falta información', textoOk: 'Marcar listo', textoCancelar: 'Seguir revisando' }
         );
         if (!seguir) return;
       }
 
-      const autor = (usuarioActual && usuarioActual.nombre_completo) || 'Técnico';
       try {
-        await ClinicaAPI.agregarObservacion(ordenActivaId, '[ENVÍO A V°B°]: trabajo técnico finalizado, pendiente de certificación docente.', autor, 'Baja');
-      } catch (e) { /* la bitácora no debe impedir el envío */ }
+        await ClinicaAPI.marcarListo(ordenActivaId);
+      } catch (e) {
+        AppUtils.showToast(e.message || 'No se pudo marcar el equipo como listo', 'danger');
+        return;
+      }
 
       AppUtils.closeModal('modal-taller');
-      // El técnico se queda en su mesa de taller; el equipo vuelve a él para entregarlo cuando el docente lo certifique
-      AppUtils.showToast('Enviado a V°B° docente. Cuando lo certifique, aparecerá en "Retiro y Cierre".', 'success');
+      AppUtils.showToast('Equipo listo para entrega. Llama al cliente desde "Retiro y Cierre".', 'success');
       renderKanban();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }

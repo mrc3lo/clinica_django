@@ -192,7 +192,7 @@
           <td><span class="kanban-code">${esc(o.etiquetaTaller)}</span></td>
           <td><strong>${esc(o.dispositivo.tipo)} ${esc(o.dispositivo.marca)}</strong> <span style="color:var(--gris-medio);">${esc(o.dispositivo.modelo)}</span></td>
           <td>${esc(AppUtils.textoServicios(o))}</td>
-          <td>${AppUtils.getStatusBadge(o.estado)}</td>
+          <td>${AppUtils.getStatusBadge(o.estado)}${o.hallazgoLegal ? '<br><span class="badge badge-custodia" title="Un técnico reportó un posible contenido ilegal">Hallazgo legal</span>' : ''}</td>
           <td>${fallas ? `<span style="color:var(--inacap-rojo); font-weight:700;">${fallas}</span>` : '<span style="color:var(--gris-medio);">0</span>'}</td>
           <td>${esc(o.fechaIngreso || '')}</td>
           <td style="text-align:right;"><button class="btn btn-outline btn-sm">Ver bitácora</button></td>`;
@@ -221,12 +221,12 @@
             <span class="badge ${i.res === 'OK' ? 'badge-listo' : i.res === 'FALLA' ? 'badge-taller' : 'badge-custodia'}">${esc(i.res === 'NO_APLICA' ? 'N/A' : i.res)}</span>
           </div>`).join('')}` : '';
 
-      // V°B° y encuesta, si existen
+      // Prueba conjunta (V°B° final), V°B° docente anterior y encuesta, si existen
       let extra = '';
       if (o.vistoBuenoDocente) {
         const vb = o.vistoBuenoDocente;
         extra += `<div style="background:#F9FAFB; border:1px solid var(--border-card); border-left:4px solid var(--inacap-negro); border-radius:var(--radius-sm); padding:0.85rem; margin-bottom:0.75rem; font-size:0.85rem;">
-          <strong>Visto Bueno:</strong> ${esc(vb.docente)} — ${esc(vb.fecha)}<br><span style="color:var(--text-secondary);">${esc(vb.comentario)}</span></div>`;
+          <strong>V°B° docente (proceso anterior):</strong> ${esc(vb.docente)} — ${esc(vb.fecha)}<br><span style="color:var(--text-secondary);">${esc(vb.comentario)}</span></div>`;
       }
       if (o.encuesta) {
         extra += `<div style="background:#F9FAFB; border:1px solid var(--border-card); border-radius:var(--radius-sm); padding:0.85rem; font-size:0.85rem;">

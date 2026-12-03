@@ -96,15 +96,6 @@ def vista_taller(request):
     return render(request, 'taller.html', {'modulo_activo': 'taller'})
 
 
-@roles_permitidos(['docente', 'admin'])
-def vista_calidad(request):
-    """
-    Módulo 6: V°B° y Certificación Docente de Control de Calidad.
-    Reservado exclusivamente para: Docente Supervisor y Administrador.
-    """
-    return render(request, 'control_calidad.html', {'modulo_activo': 'control_calidad'})
-
-
 @roles_permitidos(['tecnico', 'admin'])
 def vista_entrega(request):
     """

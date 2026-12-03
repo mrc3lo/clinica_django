@@ -34,11 +34,11 @@ class PruebasSeguridad(TestCase):
 
     def test_02_acciones_sensibles_exigen_sesion_y_rol(self):
         anonimo = Client()
-        for ruta in ['/api/ordenes/1/visto-bueno/', '/api/ordenes/1/entrega/', '/api/ordenes/1/checklists/',
+        for ruta in ['/api/ordenes/1/listo/', '/api/ordenes/1/entrega/', '/api/ordenes/1/checklists/',
                      '/api/ordenes/1/estado/', '/api/restaurar-datos/']:
             self.assertEqual(anonimo.post(ruta, '{}', content_type=JSON).status_code, 401, ruta)
         tecnico = cliente_con_sesion('tecnico')
-        self.assertEqual(tecnico.post('/api/ordenes/1/visto-bueno/', '{}', content_type=JSON).status_code, 403)
+        self.assertEqual(cliente_con_sesion('docente').post('/api/ordenes/1/listo/', '{}', content_type=JSON).status_code, 403)
         self.assertEqual(cliente_con_sesion('recepcion').post('/api/ordenes/1/entrega/', '{}', content_type=JSON).status_code, 403)
         self.assertEqual(tecnico.post('/api/restaurar-datos/', '{}', content_type=JSON).status_code, 403)
         self.assertEqual(tecnico.get('/api/metricas/').status_code, 403)

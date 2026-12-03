@@ -580,6 +580,8 @@ def api_detalle_orden(request, orden_id):
             # El cierre (entregado) solo se registra desde Retiro y Cierre, porque ahí se envía la encuesta
             if datos.get('estado') == 'Entregado Conforme':
                 return JsonResponse({'error': 'El cierre del equipo se registra desde Retiro y Cierre.'}, status=400)
+            if datos.get('estado') == 'Listo para Entrega':
+                return JsonResponse({'error': 'Use "Marcar listo para entrega": exige el checklist completo.'}, status=400)
             # Una orden solo se recepciona una vez: debe venir desde "Preinscrito"
             if datos.get('estado') == 'Recepcionado' and orden.estado != 'Preinscrito':
                 return JsonResponse({
@@ -671,6 +673,8 @@ def api_cambiar_estado_orden(request, orden_id):
             return JsonResponse({'error': 'Estado de orden no válido.'}, status=400)
         if nuevo_estado == 'Entregado Conforme':
             return JsonResponse({'error': 'El cierre del equipo se registra desde Retiro y Cierre.'}, status=400)
+        if nuevo_estado == 'Listo para Entrega':
+            return JsonResponse({'error': 'Use "Marcar listo para entrega": exige el checklist completo.'}, status=400)
 
         orden.estado = nuevo_estado
 
@@ -790,11 +794,12 @@ def api_agregar_observacion(request, orden_id):
         return error_interno('Error al guardar la observación')
 
 
-@api_roles_permitidos(['docente'])
-def api_guardar_visto_bueno(request, orden_id):
+@api_roles_permitidos(['tecnico'])
+def api_marcar_listo(request, orden_id):
     """
-    POST: Certificación y firma de Visto Bueno.
-    CONTROL DE ACCESO LOCAL: Exclusivo para Docente Supervisor y Administrador.
+    POST: El técnico marca el equipo como "Listo para Entrega" al terminar su trabajo.
+    Ya no hay un visto bueno previo del docente: el visto bueno es la prueba conjunta con el cliente al entregar.
+    Para marcarlo listo, los servicios deben estar confirmados con el cliente y el checklist completo.
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'Use POST'}, status=405)
@@ -803,38 +808,41 @@ def api_guardar_visto_bueno(request, orden_id):
 
     try:
         orden = OrdenServicio.objects.get(id=orden_id)
-        datos = leer_json(request)
-        # La firma del V°B° sale de la sesión: el docente no puede firmar a nombre de otro
-        docente = usuario.nombre_completo
-        comentario = texto_seguro(datos.get('comentario')) or 'Certificado en banco de prueba.'
+        if orden_oculta_para_tecnico(usuario, orden):
+            return respuesta_orden_ajena()
+        if orden.estado != 'En Taller':
+            return JsonResponse({'error': 'El equipo debe estar "En Taller" para marcarlo listo para entrega.'}, status=409)
+        if not orden.servicios_confirmados:
+            return JsonResponse({'error': 'Confirma los servicios con el cliente antes de marcar el equipo como listo.'}, status=400)
 
-        VistoBuenoDocente.objects.update_or_create(
-            orden=orden,
-            defaults={
-                'docente_nombre': docente,
-                'comentario': comentario,
-                'fecha_aprobacion': timezone.now()
-            }
-        )
+        items = orden.items_checklist
+        if items.count() == 0:
+            return JsonResponse({'error': 'El equipo no tiene checklist: confirma los servicios para generarlo.'}, status=400)
+        pendientes = items.filter(resultado='PENDIENTE').count()
+        if pendientes:
+            return JsonResponse({
+                'error': f'Completa el checklist antes de marcar el equipo como listo: faltan {pendientes} ítem(s) por revisar.'
+            }, status=400)
 
         orden.estado = 'Listo para Entrega'
         orden.save()
-
-        registro.info('Visto bueno registrado: orden=%s docente=%s', orden.id, usuario)
-        return JsonResponse({
-            'mensaje': 'Visto Bueno Docente registrado. Orden lista para entrega.',
-            'orden': dic_orden(orden, usuario)
-        })
+        ObservacionOrden.objects.create(
+            orden=orden, autor=usuario.nombre_completo, criticidad='Baja',
+            texto='[LISTO PARA ENTREGA]: trabajo técnico finalizado y checklist completo.'
+        )
+        registro.info('Equipo marcado listo para entrega: orden=%s por=%s', orden.id, usuario)
+        return JsonResponse({'mensaje': 'Equipo listo para entrega.', 'orden': dic_orden(orden, usuario)})
     except OrdenServicio.DoesNotExist:
         return JsonResponse({'error': 'Orden no encontrada'}, status=404)
     except Exception:
-        return error_interno('Error al guardar el visto bueno')
+        return error_interno('Error al marcar el equipo como listo para entrega')
 
 
 @api_roles_permitidos(['tecnico'])
 def api_guardar_entrega(request, orden_id):
     """
     POST: El técnico entrega el equipo y cierra la ficha (estado "Entregado Conforme").
+    La prueba conjunta con el cliente es el visto bueno final del equipo.
     Al cerrar, se envía al correo del cliente una encuesta de satisfacción (una sola por cliente).
     CONTROL DE ACCESO: el técnico dueño del equipo y el Administrador.
     """
@@ -848,7 +856,7 @@ def api_guardar_entrega(request, orden_id):
         if orden_oculta_para_tecnico(usuario, orden):
             return respuesta_orden_ajena()
         if orden.estado != 'Listo para Entrega':
-            return JsonResponse({'error': 'El equipo solo se entrega cuando tiene el Visto Bueno del docente.'}, status=409)
+            return JsonResponse({'error': 'El equipo solo se entrega cuando está marcado como listo para entrega.'}, status=409)
 
         datos = leer_json(request)
         if datos.get('pruebaOk') is not True:
@@ -870,7 +878,8 @@ def api_guardar_entrega(request, orden_id):
         orden.nombre_tercero = nombre_tercero
         orden.rut_tercero = rut_tercero
         orden.estado = 'Entregado Conforme'
-        orden.fecha_cierre = timezone.now()
+        orden.prueba_conjunta_en = timezone.now()
+        orden.fecha_cierre = orden.prueba_conjunta_en
         orden.save()
 
         resultado_encuesta = gestionar_encuesta_al_cerrar(orden, request)

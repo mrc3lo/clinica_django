@@ -22,7 +22,7 @@ urlpatterns = [
     path('ordenes/<int:orden_id>/estado/', views.api_cambiar_estado_orden, name='api_cambiar_estado'),
     path('ordenes/<int:orden_id>/checklists/', views.api_actualizar_checklist, name='api_actualizar_checklist'),
     path('ordenes/<int:orden_id>/observaciones/', views.api_agregar_observacion, name='api_agregar_observacion'),
-    path('ordenes/<int:orden_id>/visto-bueno/', views.api_guardar_visto_bueno, name='api_visto_bueno'),
+    path('ordenes/<int:orden_id>/listo/', views.api_marcar_listo, name='api_marcar_listo'),
     path('ordenes/<int:orden_id>/entrega/', views.api_guardar_entrega, name='api_guardar_entrega'),
 
     # Técnicos disponibles (Recepción asigna el equipo a uno de ellos)

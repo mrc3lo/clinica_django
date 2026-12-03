@@ -170,19 +170,18 @@ window.ClinicaAPI = {
     }
   },
 
-  // Certificación y firma de V°B° por parte del Docente Supervisor
-  async guardarVistoBueno(ordenId, nombreDocente, comentario) {
+  // El técnico marca el equipo como listo para entrega (exige servicios confirmados y checklist completo)
+  async marcarListo(ordenId) {
     try {
-      const respuesta = await fetch(`${this.baseUrl}/ordenes/${ordenId}/visto-bueno/`, {
+      const respuesta = await fetch(`${this.baseUrl}/ordenes/${ordenId}/listo/`, {
         method: 'POST',
-        headers: this.cabeceras(),
-        body: JSON.stringify({ docente: nombreDocente, comentario })
+        headers: this.cabeceras()
       });
       const data = await respuesta.json();
-      if (!respuesta.ok) throw new Error(data.error || 'Error al guardar V°B°');
+      if (!respuesta.ok) throw new Error(data.error || 'No se pudo marcar el equipo como listo');
       return data.orden;
     } catch (error) {
-      console.error('Error al certificar orden:', error);
+      console.error('Error al marcar listo para entrega:', error);
       throw error;
     }
   },

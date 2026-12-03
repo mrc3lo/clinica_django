@@ -16,15 +16,15 @@ El sistema implementa una **matriz de permisos estricta** según el documento de
 | **Pre-inscripción** (`/preinscripcion/`) | Paso 1 (QR) | ✅ | 🔄 *(Va a Panel)* | 🔄 *(Va a Recepción)* | ❌ *(Redirige a Taller)* | ✅ *(Sin Login)* |
 | **Recepción** (`/recepcion/`) | Paso 2 (asigna al técnico) | ✅ | ❌ | ✅ | ❌ | ❌ |
 | **Mesa de Taller** (`/taller/`) | Pasos 3 a 5 | ✅ | ❌ | ❌ | ✅ | ❌ |
-| **Control de Calidad** (`/control-calidad/`) | Paso 6 (V°B°) | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **Retiro y Cierre** (`/entrega/`) | Pasos 7, 8 y 9 | ✅ | ❌ | ❌ | ✅ | ❌ |
+| **Equipos por Estudiante** (`/estudiantes/`) | Supervisión | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Retiro y Cierre** (`/entrega/`) | Pasos 6 a 9 | ✅ | ❌ | ❌ | ✅ | ❌ |
 | **Métricas y Reportes** (`/metricas/`) | Transversal | ✅ | ✅ | ❌ | ❌ | ❌ |
 | **Panel de Control** (`/`) | General | ✅ | ✅ *(Exclusivo)* | 🔄 *(Va a Recepción)* | 🔄 *(Va a Taller)* | ❌ |
 
 ### ¿Cómo funciona la seguridad?
 1. **Autenticación Local Propia:** No depende de `django.contrib.admin` ni de `auth.User`. Se utiliza la tabla propia `Usuario` en SQLite y el almacenamiento directo en `request.session`.
 2. **Decoradores en Backend:** Las vistas en `portal/views.py` utilizan el decorador `@roles_permitidos([...])` definido en `autenticacion/decoradores.py`. Si un usuario intenta forzar la URL a una sección no autorizada, el sistema lo **devuelve automáticamente a su área de trabajo** con un aviso breve (ya no se muestra una pantalla de módulo restringido).
-3. **Seguridad en la API REST:** Los endpoints críticos (`/api/ordenes/<id>/visto-bueno/`, `/api/ordenes/<id>/entrega/`) verifican el rol del usuario autenticado en la sesión y retornan código `403 Forbidden` si no tiene los privilegios requeridos.
+3. **Seguridad en la API REST:** Los endpoints críticos (`/api/ordenes/<id>/listo/`, `/api/ordenes/<id>/entrega/`) verifican el rol del usuario autenticado en la sesión y retornan código `403 Forbidden` si no tiene los privilegios requeridos.
 4. **Barra de Navegación Dinámica:** `AppUtils.renderHeader()` en `static/js/app.js` solo muestra los botones y enlaces correspondientes al rol de la sesión activa, junto al nombre del usuario y su insignia de rol.
 5. **Redirección Inteligente tras el Login:** Al iniciar sesión, el usuario es dirigido directamente a su lugar de trabajo:
    - Técnico ➔ `/taller/`
@@ -80,7 +80,6 @@ clinica_django/
     ├── preinscripcion.html            # Portal público móvil para escanear QR (Paso 1)
     ├── recepcion.html                 # Recepción de entrada (Pasos 2-3) [Recepción y Admin]
     ├── taller.html                    # Tablero Kanban (Pasos 4-5) [Técnico, Docente y Admin]
-    ├── control_calidad.html           # Certificación Docente (Paso 6) [Docente y Admin]
     ├── entrega.html                   # Retiro y Encuesta (Pasos 7-9) [Recepción y Admin]
     └── metricas.html                  # Consola estadística [Docente y Admin]
 ```
@@ -107,7 +106,7 @@ Abre en tu navegador:
 | Perfil | Usuario | Contraseña | Módulos a los que puede entrar |
 | :--- | :--- | :--- | :--- |
 | **Administrador** | `admin` | `admin123` | **Acceso total a todo el sistema y al panel `/admin/`** |
-| **Docente Supervisor** | `docente` | `docente123` | **Control de Calidad (V°B°), Métricas, Taller y Dashboard** |
+| **Docente Supervisor** | `docente` | `docente123` | **Dashboard, Equipos por Estudiante y Métricas** |
 | **Recepción** | `recepcion` | `recepcion123` | **Recepción, Retiro/Entrega y Dashboard** |
 | **Alumno Técnico** | `tecnico1` | `tecnico123` | **Mesa de Trabajo en Taller y Checklists únicamente** |
 
@@ -147,9 +146,9 @@ Instalación rápida: `pip install -r requirements.txt`, luego `python manage.py
    - **confirma los servicios con el cliente** (puede ajustarlos): recién ahí se habilita el checklist,
    - completa el **checklist** (si un punto falla debe indicar por qué),
    - deja **sugerencias** para el cliente y la **bitácora** se arma sola como resumen,
-   - envía a V°B° docente.
-4. **Docente:** certifica (V°B°) y puede revisar los equipos de cada estudiante.
-5. **Retiro y cierre (técnico):** llamada al cliente, prueba junto a él, retiro por terceros y **cierre de la ficha** (estado "Entregado Conforme"). El cierre solo se registra aquí.
+   - al terminar, **marca el equipo como listo para entrega**: solo se permite con los servicios confirmados y el **checklist completo** (los ítems con falla cuentan como revisados).
+4. **Docente:** ya **no firma ningún V°B°**. Supervisa: revisa los equipos de cada estudiante, su bitácora y la alerta de hallazgo legal.
+5. **Retiro y cierre (técnico):** llamada al cliente, **prueba junto a él (ese es el visto bueno final, queda con fecha)**, retiro por terceros y **cierre de la ficha** (estado "Entregado Conforme"). El cierre solo se registra aquí.
 6. **Encuesta de satisfacción:** al cerrar la ficha se envía **al correo del cliente** (una sola por cliente, cuando cierra su último equipo en proceso). El cliente responde desde un enlace personal (`/encuesta/<código>/`), sin iniciar sesión, y solo una vez.
 
 **Correo:** en desarrollo el correo se imprime en la consola del servidor (y el modal de cierre muestra el enlace de la encuesta para la demostración). Para enviar correos reales configurar las variables `CLINICA_EMAIL_*` (ver `.env.example`).
@@ -158,7 +157,7 @@ Instalación rápida: `pip install -r requirements.txt`, luego `python manage.py
 
 ## 🎓 8. Perfil Docente
 
-El docente solo ve **Panel**, **V°B° Calidad**, **Estudiantes** y **Métricas**. En **Estudiantes** (`/estudiantes/`) revisa los equipos que atendió cada estudiante técnico, con su estado, fallas y bitácora. No accede a Pre-inscripción, Recepción, Taller ni Retiro y Cierre (este último es drecepción de recepción: llamada al titular, prueba de entrega y encuesta). Su panel muestra únicamente los módulos que le corresponden.
+El docente solo ve **Panel**, **Estudiantes** y **Métricas**. No firma visto bueno: el visto bueno es la prueba conjunta del técnico con el cliente al entregar. En **Estudiantes** (`/estudiantes/`) revisa los equipos que atendió cada estudiante técnico, con su estado, fallas y bitácora. No accede a Pre-inscripción, Recepción, Taller ni Retiro y Cierre (este último es drecepción de recepción: llamada al titular, prueba de entrega y encuesta). Su panel muestra únicamente los módulos que le corresponden.
 
 
 ## 🛡️ 9. Seguridad (OWASP Top 10)

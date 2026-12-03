@@ -37,10 +37,18 @@ class BaseFlujo(TestCase):
         return post(self.recepcion, f'/api/ordenes/{id_orden}/', {
             'estado': 'Recepcionado', 'tecnicoAsignado': tecnico, 'detalleInspeccionPrevia': 'Sin daños'})
 
+    def completar_trabajo(self, id_orden):
+        """El técnico inicia, confirma los servicios con el cliente y completa todo el checklist."""
+        post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'En Taller'})
+        orden = post(self.tecnico, f'/api/ordenes/{id_orden}/', {'serviciosConfirmados': True}).json()['orden']
+        for codigo in orden['checklists']:
+            post(self.tecnico, f'/api/ordenes/{id_orden}/checklists/', {'codigo': codigo, 'resultado': 'OK'})
+
     def dejar_listo_para_entrega(self, id_orden, tecnico='Ana Técnica'):
         self.recepcionar(id_orden, tecnico)
-        post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'En Taller'})
-        post(self.docente, f'/api/ordenes/{id_orden}/visto-bueno/', {'comentario': 'ok'})
+        self.completar_trabajo(id_orden)
+        r = post(self.tecnico, f'/api/ordenes/{id_orden}/listo/', {})
+        self.assertEqual(r.status_code, 200, r.content)
 
     def entregar(self, id_orden, **extra):
         datos = {'pruebaOk': True}
@@ -161,6 +169,7 @@ class PruebasCierreYEncuesta(BaseFlujo):
         r = self.entregar(id_orden)
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.json()['orden']['estado'], 'Entregado Conforme')
+        self.assertIsNotNone(r.json()['orden']['pruebaConjunta'])        # el V°B° final: prueba conjunta con el cliente
         self.assertEqual(r.json()['encuesta']['estado'], 'Enviada')
         self.assertNotIn('enlace', r.json()['encuesta'])          # el enlace solo se muestra en modo desarrollo
         self.assertEqual(len(mail.outbox), 1)
@@ -173,12 +182,12 @@ class PruebasCierreYEncuesta(BaseFlujo):
         r = post(self.recepcion, f'/api/ordenes/{id_orden}/entrega/', {'pruebaOk': True})
         self.assertEqual(r.status_code, 403)
 
-    def test_03_el_tecnico_no_entrega_equipos_de_otro_ni_sin_vb(self):
+    def test_03_el_tecnico_no_entrega_equipos_de_otro_ni_que_no_esten_listos(self):
         id_orden = self.preinscribir()
         self.recepcionar(id_orden)
-        self.assertEqual(self.entregar(id_orden).status_code, 409)                       # sin V°B° del docente
-        post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'En Taller'})
-        post(self.docente, f'/api/ordenes/{id_orden}/visto-bueno/', {})
+        self.assertEqual(self.entregar(id_orden).status_code, 409)                       # aún no está listo para entrega
+        self.completar_trabajo(id_orden)
+        post(self.tecnico, f'/api/ordenes/{id_orden}/listo/', {})
         r = post(self.otro_tecnico, f'/api/ordenes/{id_orden}/entrega/', {'pruebaOk': True})
         self.assertEqual(r.status_code, 403)                                              # equipo de otro técnico
 
@@ -274,3 +283,79 @@ class PruebasCierreYEncuesta(BaseFlujo):
         r = post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'Entregado Conforme'})
         self.assertEqual(r.status_code, 400)
         self.assertEqual(OrdenServicio.objects.get(id=id_orden).estado, 'Listo para Entrega')
+
+
+class PruebasMarcarListo(BaseFlujo):
+    """Ya no hay V°B° del docente: el técnico marca el equipo listo, pero solo con el checklist completo."""
+
+    def preparar(self):
+        id_orden = self.preinscribir()
+        self.recepcionar(id_orden)
+        post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'En Taller'})
+        return id_orden
+
+    def listo(self, id_orden, cliente=None):
+        return post(cliente or self.tecnico, f'/api/ordenes/{id_orden}/listo/', {})
+
+    def test_01_sin_confirmar_los_servicios_no_se_puede(self):
+        id_orden = self.preparar()
+        r = self.listo(id_orden)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Confirma los servicios', r.json()['error'])
+        self.assertEqual(OrdenServicio.objects.get(id=id_orden).estado, 'En Taller')
+
+    def test_02_con_el_checklist_incompleto_no_se_puede(self):
+        id_orden = self.preparar()
+        orden = post(self.tecnico, f'/api/ordenes/{id_orden}/', {'serviciosConfirmados': True}).json()['orden']
+        codigos = list(orden['checklists'])
+        for codigo in codigos[:-1]:                                         # deja un ítem pendiente
+            post(self.tecnico, f'/api/ordenes/{id_orden}/checklists/', {'codigo': codigo, 'resultado': 'OK'})
+        r = self.listo(id_orden)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('faltan 1 ítem', r.json()['error'])
+        self.assertEqual(OrdenServicio.objects.get(id=id_orden).estado, 'En Taller')
+
+    def test_03_con_el_checklist_completo_pasa_a_listo_para_entrega(self):
+        id_orden = self.preparar()
+        orden = post(self.tecnico, f'/api/ordenes/{id_orden}/', {'serviciosConfirmados': True}).json()['orden']
+        for codigo in orden['checklists']:
+            post(self.tecnico, f'/api/ordenes/{id_orden}/checklists/', {'codigo': codigo, 'resultado': 'OK'})
+        r = self.listo(id_orden)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['orden']['estado'], 'Listo para Entrega')
+        self.assertTrue(any(o['texto'].startswith('[LISTO PARA ENTREGA]') for o in r.json()['orden']['observaciones']))
+
+    def test_04_un_item_con_falla_cuenta_como_revisado(self):
+        id_orden = self.preparar()
+        orden = post(self.tecnico, f'/api/ordenes/{id_orden}/', {'serviciosConfirmados': True}).json()['orden']
+        for i, codigo in enumerate(orden['checklists']):
+            datos = {'codigo': codigo, 'resultado': 'FALLA', 'motivo': 'Pieza dañada'} if i == 0 else {'codigo': codigo, 'resultado': 'NO_APLICA'}
+            post(self.tecnico, f'/api/ordenes/{id_orden}/checklists/', datos)
+        self.assertEqual(self.listo(id_orden).status_code, 200)
+
+    def test_05_el_docente_y_recepcion_no_pueden_marcarlo_listo(self):
+        id_orden = self.preparar()
+        self.assertEqual(self.listo(id_orden, self.docente).status_code, 403)
+        self.assertEqual(self.listo(id_orden, self.recepcion).status_code, 403)
+
+    def test_06_no_se_puede_saltar_el_checklist_cambiando_el_estado_a_mano(self):
+        id_orden = self.preparar()
+        r = post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'Listo para Entrega'})
+        self.assertEqual(r.status_code, 400)
+        r = post(self.tecnico, f'/api/ordenes/{id_orden}/', {'estado': 'Listo para Entrega'})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(OrdenServicio.objects.get(id=id_orden).estado, 'En Taller')
+
+    def test_07_solo_se_marca_listo_un_equipo_en_taller(self):
+        id_orden = self.preinscribir()
+        self.recepcionar(id_orden)                                           # aún "Recepcionado", sin iniciar
+        self.assertEqual(self.listo(id_orden).status_code, 409)
+
+    def test_08_el_equipo_de_otro_tecnico_no_se_puede_marcar(self):
+        id_orden = self.preparar()
+        self.assertEqual(self.listo(id_orden, self.otro_tecnico).status_code, 403)
+
+    def test_09_el_docente_ya_no_tiene_visto_bueno_ni_pantalla_de_calidad(self):
+        id_orden = self.preparar()
+        self.assertEqual(post(self.docente, f'/api/ordenes/{id_orden}/visto-bueno/', {}).status_code, 404)
+        self.assertEqual(self.docente.get('/control-calidad/').status_code, 404)

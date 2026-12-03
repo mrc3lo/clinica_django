@@ -123,7 +123,7 @@ class PruebasPerfilTecnico(TestCase):
 
     def test_10_seccion_no_autorizada_devuelve_al_area_de_trabajo(self):
         tecnico = sesion('tec_a')
-        for ruta in ['/recepcion/', '/control-calidad/', '/metricas/', '/administracion/']:
+        for ruta in ['/recepcion/', '/metricas/', '/administracion/']:
             r = tecnico.get(ruta)
             self.assertEqual(r.status_code, 302, ruta)
             self.assertEqual(r.url, '/taller/?aviso=sin-acceso', ruta)

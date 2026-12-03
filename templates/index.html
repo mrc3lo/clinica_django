@@ -111,18 +111,6 @@
           </div>
         </div>
 
-        <!-- 4. V°B° Calidad -->
-        <div class="card-modulo" id="mod-qc" style="margin-top: 1rem;">
-          <div>
-            <span class="modulo-paso-badge">Paso 06 • Docente</span>
-            <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--inacap-negro); margin-bottom: 0.4rem;">Control de Calidad</h3>
-            <p style="font-size: 0.84rem; color: var(--gris-medio); margin-bottom: 1.25rem; line-height: 1.45;">Certificación en banco de prueba. El visto bueno formal habilita el equipo para su retiro.</p>
-          </div>
-          <div id="btn-container-qc">
-            <a href="/control-calidad/" class="btn btn-outline btn-sm btn-block">Abrir Control de Calidad ➔</a>
-          </div>
-        </div>
-
         <!-- 5. Retiro y Cierre -->
         <div class="card-modulo" id="mod-ent" style="margin-top: 1rem;">
           <div>
@@ -208,7 +196,7 @@
 
       const descripcionesAlcance = {
         'admin': 'Acceso Total: Puedes operar y supervisar todos los módulos del sistema.',
-        'docente': 'Acceso Docente: Control de Calidad (V°B°) y Métricas.',
+        'docente': 'Acceso Docente: supervisión de estudiantes y Métricas.',
         'recepcion': 'Acceso Recepción: recibe el equipo y asigna el técnico que lo atenderá.',
         'tecnico': 'Acceso Técnico: Mesa de Taller, checklists, bitácora y cierre de sus fichas (Pasos 3 a 9).'
       };
@@ -296,11 +284,11 @@
       if (rol === 'admin') {
         if (estado === 'Preinscrito') return abrir('/recepcion/');
         if (['Recepcionado', 'En Taller', 'Pausado'].includes(estado)) return abrir('/taller/');
-        if (estado === 'Listo para Entrega') return abrir('/control-calidad/');
+        if (estado === 'Listo para Entrega') return abrir('/entrega/');
         return abrir('/estudiantes/');   // entregados o en custodia: ficha en solo lectura
       } else if (rol === 'docente') {
-        // El docente solo audita equipos que ya están en taller o listos; para el resto no hay acción
-        return ['Recepcionado', 'En Taller', 'Pausado', 'Listo para Entrega'].includes(estado) ? abrir('/control-calidad/') : null;
+        // El docente supervisa: puede abrir la ficha en solo lectura de los equipos que ya tienen estudiante asignado
+        return estado === 'Preinscrito' ? null : abrir('/estudiantes/');
       } else if (rol === 'recepcion') {
         if (estado === 'Listo para Entrega' || estado === 'Entregado Conforme') return abrir('/entrega/');
         return abrir('/recepcion/');

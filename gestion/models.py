@@ -206,6 +206,8 @@ class OrdenServicio(models.Model):
     retirado_por_tercero = models.BooleanField(default=False, verbose_name="¿Fue retirado por un tercero?")
     nombre_tercero = models.CharField(max_length=120, blank=True, default='', verbose_name="Nombre del Tercero")
     rut_tercero = models.CharField(max_length=20, blank=True, default='', verbose_name="RUT del Tercero")
+    # Visto bueno final: el técnico y el cliente prueban el equipo juntos al entregarlo
+    prueba_conjunta_en = models.DateTimeField(null=True, blank=True, verbose_name="Prueba conjunta con el cliente (V°B° final)")
 
     def __str__(self):
         return f"Orden #{self.id} — {self.etiqueta_taller} ({self.estado})"
@@ -300,6 +302,7 @@ class OrdenServicio(models.Model):
             'encuestaEstado': estado_encuesta,
             # Toma de síntomas, confirmación de servicios, sugerencias y retiro
             'serviciosConfirmados': self.servicios_confirmados,
+            'pruebaConjunta': self.prueba_conjunta_en.strftime('%Y-%m-%d %H:%M') if self.prueba_conjunta_en else None,
             'sintomas': self.sintomas or [],
             'sintomasDetalle': self.sintomas_detalle,
             'sugerencias': self.sugerencias,

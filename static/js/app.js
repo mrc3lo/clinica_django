@@ -105,16 +105,16 @@ window.AppUtils = {
 
   // Barra de progreso de la orden: 6 fases que resumen los 9 pasos del proceso
   renderProgreso(estado, faseForzada) {
-    const fases = ['Pre-inscripción', 'Recepción', 'Taller', 'V°B° Calidad', 'Entrega', 'Cierre'];
-    // Fase actual según el estado de la orden (6 = todo terminado); faseForzada permite fijarla a mano
+    const fases = ['Pre-inscripción', 'Recepción', 'Taller', 'Prueba con el cliente', 'Cierre'];
+    // Fase actual según el estado de la orden (5 = todo terminado); faseForzada permite fijarla a mano
     const faseActual = faseForzada ?? {
       'Preinscrito': 0,
       'Recepcionado': 1,
       'En Taller': 2,
       'Pausado': 2,
-      'Listo para Entrega': 4,
-      'En Custodia': 4,
-      'Entregado Conforme': 6
+      'Listo para Entrega': 3,
+      'En Custodia': 3,
+      'Entregado Conforme': 5
     }[estado] ?? 0;
 
     return `<div class="progreso-orden" title="Estado: ${estado}">` + fases.map((nombre, i) => {
@@ -305,7 +305,7 @@ window.AppUtils = {
     const revisados = items.filter(i => i.res !== 'PENDIENTE').length;
     const fallas = items.filter(i => i.res === 'FALLA');
     const observaciones = orden.observaciones || [];
-    const esEvento = o => o.texto.startsWith('[PAUSA') || o.texto.startsWith('[ENVÍO') || o.texto.startsWith('[HALLAZGO');
+    const esEvento = o => o.texto.startsWith('[PAUSA') || o.texto.startsWith('[ENVÍO') || o.texto.startsWith('[LISTO') || o.texto.startsWith('[HALLAZGO');
     const traspasos = observaciones.filter(esEvento);
     const notas = observaciones.filter(o => !esEvento(o));
     const d = orden.dispositivo || {};
@@ -345,6 +345,8 @@ window.AppUtils = {
       const retiro = orden.retiro || {};
       html += `<div style="margin-top:0.85rem; font-size:0.84rem;"><strong>Cierre</strong>
         <div style="margin-top:0.25rem; line-height:1.5; color:var(--text-secondary);">
+          Visto bueno: prueba conjunta del técnico y el cliente${orden.pruebaConjunta ? ` (${e(orden.pruebaConjunta)})` : ''}<br>
+          ${orden.vistoBuenoDocente ? `V°B° docente (proceso anterior): ${e(orden.vistoBuenoDocente.docente)}<br>` : ''}
           ${retiro.terceroRetira ? `Retiró un tercero: ${e(retiro.nombreTercero)}` : 'Retiró el titular'} · Encuesta: ${e(this.textoEncuesta(orden))}
         </div></div>`;
     }
@@ -406,8 +408,7 @@ window.AppUtils = {
         enlace('pre', '/preinscripcion/', '1. Pre-inscripción'),
         enlace('rec', '/recepcion/', '2. Recepción'),
         enlace('tal', '/taller/', '3-5. Taller'),
-        enlace('qc', '/control-calidad/', '6. V°B° Calidad'),
-        enlace('ent', '/entrega/', '7-9. Retiro y Cierre'),
+        enlace('ent', '/entrega/', '6-9. Retiro y Cierre'),
         enlace('est', '/estudiantes/', 'Estudiantes'),
         enlace('met', '/metricas/', 'Métricas'),
         enlace('adm', '/administracion/', 'Administración')
@@ -421,7 +422,6 @@ window.AppUtils = {
     } else if (rol === 'docente') {
       enlacesNav = [
         enlace('dashboard', '/', 'Panel'),
-        enlace('qc', '/control-calidad/', 'V°B° Calidad'),
         enlace('est', '/estudiantes/', 'Estudiantes'),
         enlace('met', '/metricas/', 'Métricas')
       ].join('');

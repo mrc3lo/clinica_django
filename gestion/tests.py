@@ -71,7 +71,7 @@ class PruebasControlAccesoYRoles(TestCase):
     def test_01_administrador_acceso_total(self):
         """El administrador debe poder acceder a todos los módulos sin excepción (200 OK)"""
         self.iniciar_sesion(self.u_admin)
-        vistas = ['/', '/recepcion/', '/taller/', '/control-calidad/', '/entrega/', '/metricas/']
+        vistas = ['/', '/recepcion/', '/taller/', '/estudiantes/', '/entrega/', '/metricas/']
         for ruta in vistas:
             resp = self.cliente.get(ruta)
             self.assertEqual(resp.status_code, 200, f"Fallo de acceso para admin en {ruta}")
@@ -100,7 +100,6 @@ class PruebasControlAccesoYRoles(TestCase):
 
         # Acceso denegado a otros módulos (403):
         self.assertSinAcceso('/recepcion/')
-        self.assertSinAcceso('/control-calidad/')
         self.assertSinAcceso('/metricas/')
 
     def test_03_recepcion_acceso_restringido(self):
@@ -122,19 +121,18 @@ class PruebasControlAccesoYRoles(TestCase):
 
         # Acceso denegado (403):
         self.assertSinAcceso('/taller/')
-        self.assertSinAcceso('/control-calidad/')
         self.assertSinAcceso('/metricas/')
 
     def test_04_docente_acceso_restringido(self):
         """
-        El Docente Supervisor accede solo al Panel Principal, Calidad y Métricas.
+        El Docente Supervisor accede solo al Panel Principal, Estudiantes y Métricas (ya no firma V°B°).
         No accede a Pre-inscripción, Recepción, Taller ni Entrega.
         """
         self.iniciar_sesion(self.u_docente)
 
         # Acceso permitido (incluye el Panel Principal /):
         self.assertEqual(self.cliente.get('/').status_code, 200)
-        self.assertEqual(self.cliente.get('/control-calidad/').status_code, 200)
+        self.assertEqual(self.cliente.get('/estudiantes/').status_code, 200)
         self.assertEqual(self.cliente.get('/metricas/').status_code, 200)
 
         # Se le devuelve a su panel en las demás secciones:
@@ -145,29 +143,20 @@ class PruebasControlAccesoYRoles(TestCase):
         self.assertEqual(resp_pre.status_code, 302)
         self.assertEqual(resp_pre.url, '/')
 
-    def test_05_api_seguridad_visto_bueno(self):
-        """Un técnico NO puede firmar el visto bueno en la API; el docente SÍ"""
+    def test_05_api_marcar_listo_solo_para_el_tecnico(self):
+        """El docente ya no firma V°B°: solo el técnico marca el equipo listo (y el docente no puede)."""
         prop = Propietario.objects.create(rut="12.345.678-9", nombre_completo="Cliente Test", telefono="123")
         disp = Dispositivo.objects.create(propietario=prop, tipo="Notebook", marca="HP", modelo="15", etiqueta_taller="CLI-PC-2026-0099")
         orden = OrdenServicio.objects.create(dispositivo=disp, etiqueta_taller="CLI-PC-2026-0099", estado="En Taller")
 
-        # 1. Técnico intenta firmar V°B° -> Debe ser rechazado con 403
-        self.iniciar_sesion(self.u_tecnico)
-        resp_tec = self.cliente.post(
-            f'/api/ordenes/{orden.id}/visto-bueno/',
-            data=json.dumps({'docente': 'Intruso', 'comentario': 'hack'}),
-            content_type='application/json'
-        )
-        self.assertEqual(resp_tec.status_code, 403)
-
-        # 2. Docente firma V°B° -> Debe ser aceptado con 200
+        # El endpoint del V°B° docente ya no existe
         self.iniciar_sesion(self.u_docente)
-        resp_doc = self.cliente.post(
-            f'/api/ordenes/{orden.id}/visto-bueno/',
-            data=json.dumps({'docente': 'Pablo Pesce', 'comentario': 'Aprobado formalmente'}),
-            content_type='application/json'
-        )
-        self.assertEqual(resp_doc.status_code, 200)
+        resp = self.cliente.post(f'/api/ordenes/{orden.id}/visto-bueno/', data='{}', content_type='application/json')
+        self.assertEqual(resp.status_code, 404)
+
+        # El docente no puede marcar el equipo como listo
+        resp_doc = self.cliente.post(f'/api/ordenes/{orden.id}/listo/', data='{}', content_type='application/json')
+        self.assertEqual(resp_doc.status_code, 403)
 
     def test_06_login_api_local(self):
         """Prueba el endpoint de login local propio en SQLite"""
