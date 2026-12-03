@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clínica del PC INACAP — Demostración</title>
+  <style>
+/* ==============================================================================
+   CLÍNICA DEL PC — IDENTIDAD INSTITUCIONAL INACAP (ROJO, BLANCO Y NEGRO)
+   Diseño elegante, sobrio y corporativo.
+   Paleta cromática: Rojo institucional INACAP (#D3122A), Negro Profundo (#121214)
+   y Blanco Puro (#FFFFFF), con neutros grises para una lectura descansada y limpia.
+   ============================================================================== */
+
+:root {
+  /* 1. Colores Principales Institucionales INACAP */
+  --inacap-rojo: #D3122A;
+  --inacap-rojo-hover: #B50E23;
+  --inacap-rojo-oscuro: #8C0A1B;
+  --inacap-rojo-sutil: rgba(211, 18, 42, 0.06);
+  --inacap-rojo-borde: rgba(211, 18, 42, 0.22);
+
+  --inacap-negro: #121214;
+  --inacap-negro-suave: #1F2024;
+  --inacap-carbon: #2B2D33;
+
+  --inacap-blanco: #FFFFFF;
+  --inacap-fondo: #F6F7F9;
+  --inacap-tarjeta: #FFFFFF;
+
+  /* 2. Escala de Grises Neutros */
+  --gris-oscuro: #374151;
+  --gris-medio: #6B7280;
+  --gris-claro: #9CA3AF;
+  --gris-borde: #E5E7EB;
+  --gris-borde-fino: #EEEEF1;
+  --gris-fondo-suave: #F3F4F6;
+
+  /* 3. Variables de Compatibilidad para el Proyecto */
+  --primary: var(--inacap-rojo);
+  --primary-hover: var(--inacap-rojo-hover);
+  --primary-light: var(--inacap-rojo-sutil);
+  --primary-border: var(--inacap-rojo-borde);
+
+  --bg-canvas: var(--inacap-fondo);
+  --bg-card: var(--inacap-blanco);
+  --bg-card-hover: #FFFFFF;
+  --bg-subtle: #FAFAFB;
+  --bg-dark: var(--inacap-negro);
+
+  --text-main: #111827;
+  --text-secondary: #4B5563;
+  --text-tertiary: #6B7280;
+  --text-muted: #9CA3AF;
+  --text-inverse: #FFFFFF;
+
+  --border-subtle: #EEEEF1;
+  --border-card: #E5E7EB;
+  --border-focus: var(--inacap-rojo);
+
+  /* Sombras sobrias y sutiles (sin saturación de color) */
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.16);
+
+  /* Radios de curvatura uniformes y modernos */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  /* Estados operativos sobrios (estilo INACAP monocromático con acento) */
+  --status-pre: #2563EB;
+  --status-rec: #4F46E5;
+  --status-tal: #D97706;
+  --status-pau: #EA580C;
+  --status-lis: #059669;
+  --status-ent: #111827;
+  --status-cus: #6B7280;
+}
+
+/* ==============================================================================
+   Reset & Estilos Base
+   ============================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==============================================================================
+   Barra Superior de Navegación (TopBar Institucional INACAP)
+   ============================================================================== */
+.topbar {
+  background-color: var(--inacap-blanco);
+  border-bottom: 2px solid var(--inacap-rojo);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 2rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  text-decoration: none;
+}
+
+.brand-badge {
+  background: var(--inacap-rojo);
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  padding: 0.35rem 0.65rem;
+  border-radius: 4px;
+  display: inline-block;
+  line-height: 1;
+}
+
+.brand-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--inacap-negro);
+  letter-spacing: -0.01em;
+  display: block;
+}
+
+.brand-subtitle {
+  font-size: 0.75rem;
+  color: var(--gris-medio);
+  font-weight: 500;
+  display: block;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  list-style: none;
+}
+
+.nav-item a {
+  display: inline-block;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.84rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.nav-item a:hover {
+  color: var(--inacap-rojo);
+  background-color: var(--inacap-rojo-sutil);
+}
+
+.nav-item a.active {
+  color: #FFFFFF;
+  background-color: var(--inacap-negro);
+}
+
+/* ==============================================================================
+   Layout & Contenedores
+   ============================================================================== */
+.main-content {
+  flex: 1;
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3.5rem;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-card);
+}
+
+.step-indicator {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--inacap-rojo);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--inacap-negro);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  font-size: 0.9rem;
+  color: var(--gris-medio);
+  margin-top: 0.35rem;
+  max-width: 720px;
+}
+
+/* Grillas */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+}
+
+@media (max-width: 960px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(1, 1fr); }
+  .grid-2 { grid-template-columns: repeat(1, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .grid-4 { grid-template-columns: repeat(1, 1fr); }
+  .topbar { flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem; }
+  .nav-links { flex-wrap: wrap; }
+}
+
+/* ==============================================================================
+   Tarjetas de Estadísticas (Elegantes y Sobrias)
+   ============================================================================== */
+.stat-card {
+  background: var(--inacap-blanco);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--inacap-negro);
+}
+
+.stat-card:hover::before {
+  background: var(--inacap-rojo);
+}
+
+.stat-val {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--inacap-negro);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 0.25rem;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gris-medio);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ==============================================================================
+   Pie de Página Institucional INACAP
+   ============================================================================== */
+.footer {
+  background-color: var(--inacap-negro);
+  color: #D1D5DB;
+  padding: 1.5rem 2rem;
+  font-size: 0.8rem;
+  border-top: 3px solid var(--inacap-rojo);
+  margin-top: auto;
+}
+
+.footer a {
+  color: #FFFFFF;
+  text-decoration: none;
+}
+
+/* ==============================================================================
+   Menú lateral fijo (reemplaza a la barra superior)
+   ============================================================================== */
+:root { --ancho-sidebar: 250px; }
+
+body.con-sidebar { padding-left: var(--ancho-sidebar); }
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--ancho-sidebar);
+  background: var(--inacap-blanco);
+  border-right: 2px solid var(--inacap-rojo);
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem 0.85rem;
+  overflow-y: auto;
+  z-index: 200;
+}
+
+.sidebar-brand { padding: 0 0.35rem 1.1rem; margin-bottom: 0.85rem; border-bottom: 1px solid var(--border-subtle); }
+.sidebar .nav-links { flex-direction: column; align-items: stretch; gap: 0.2rem; }
+.sidebar .nav-item a { display: block; width: 100%; font-size: 0.88rem; padding: 0.6rem 0.8rem; }
+
+.sidebar-usuario {
+  margin-top: auto;
+  padding: 0.9rem 0.35rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.sidebar-usuario-nombre { font-weight: 800; font-size: 0.86rem; color: var(--text-main); line-height: 1.25; }
+.sidebar-usuario-rol {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--inacap-rojo);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0.15rem 0 0.7rem;
+}
+
+.sidebar-toggle, .sidebar-fondo { display: none; }
+
+@media (max-width: 900px) {
+  body.con-sidebar { padding-left: 0; padding-top: 3.4rem; }
+  .sidebar { transform: translateX(-100%); transition: transform 0.2s ease; width: min(82vw, 290px); }
+  .sidebar.abierto { transform: translateX(0); box-shadow: 4px 0 18px rgba(0, 0, 0, 0.25); }
+  .sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3.4rem;
+    justify-content: flex-start;
+    padding: 0 1rem;
+    font-size: 1.5rem;
+    background: var(--inacap-blanco);
+    border: none;
+    border-bottom: 2px solid var(--inacap-rojo);
+    cursor: pointer;
+    z-index: 150;
+    color: var(--inacap-negro);
+  }
+  .sidebar-fondo.visible { display: block; position: fixed; inset: 0; background: rgba(18, 18, 20, 0.5); z-index: 190; }
+}
+
+/* ==============================================================================
+   COMPONENTES UI — ESTILO INSTITUCIONAL INACAP (ROJO, BLANCO Y NEGRO)
+   Botones, Tarjetas, Tablas, Badges, Formularios, Modales y Tablero Kanban.
+   Sobrio, minimalista, sin sobrecarga de colores estridentes ni emojis.
+   ============================================================================== */
+
+/* ==============================================================================
+   1. BOTONES INSTITUCIONALES
+   ============================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.65rem 1.15rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.15s ease-in-out;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Botón Primario: Rojo INACAP */
+.btn-primary {
+  background-color: var(--inacap-rojo);
+  color: #FFFFFF;
+  border-color: var(--inacap-rojo);
+}
+.btn-primary:hover {
+  background-color: var(--inacap-rojo-hover);
+  border-color: var(--inacap-rojo-hover);
+  color: #FFFFFF;
+}
+
+/* Botón Secundario: Negro Institucional */
+.btn-secondary {
+  background-color: var(--inacap-negro);
+  color: #FFFFFF;
+  border-color: var(--inacap-negro);
+}
+.btn-secondary:hover {
+  background-color: var(--inacap-carbon);
+  border-color: var(--inacap-carbon);
+  color: #FFFFFF;
+}
+
+/* Botón Outline: Borde sobrio */
+.btn-outline {
+  background-color: #FFFFFF;
+  color: var(--inacap-negro);
+  border-color: var(--gris-borde);
+}
+.btn-outline:hover {
+  background-color: var(--gris-fondo-suave);
+  border-color: var(--gris-claro);
+  color: var(--inacap-rojo);
+}
+
+/* Botón de Éxito / Acción Positiva: Oscuro sobrio */
+.btn-success {
+  background-color: #111827;
+  color: #FFFFFF;
+  border-color: #111827;
+}
+.btn-success:hover {
+  background-color: var(--inacap-rojo);
+  border-color: var(--inacap-rojo);
+}
+
+/* Botón de Advertencia / Pausa: Borde destacado */
+.btn-warning {
+  background-color: #FFFFFF;
+  color: #92400E;
+  border-color: #FCD34D;
+}
+.btn-warning:hover {
+  background-color: #FEF3C7;
+  border-color: #F59E0B;
+}
+
+/* Tamaños */
+.btn-sm {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.78rem;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* ==============================================================================
+   2. TARJETAS (CARDS)
+   ============================================================================== */
+.card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 1.5rem;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--inacap-negro);
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+/* Tarjeta de Módulo de Operación */
+.card-modulo {
+  background: #FFFFFF;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.card-modulo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--border-card);
+  transition: background 0.15s ease;
+}
+
+.card-modulo:hover {
+  border-color: var(--inacap-rojo-borde);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.card-modulo:hover::before {
+  background: var(--inacap-rojo);
+}
+
+.card-modulo.bloqueado {
+  background: #F9FAFB;
+  opacity: 0.65;
+  border-style: dashed;
+}
+.card-modulo.bloqueado:hover::before {
+  background: var(--border-card);
+}
+
+.modulo-paso-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--inacap-rojo);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+/* ==============================================================================
+   3. TABLAS DE DATOS
+   ============================================================================== */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.table th {
+  background-color: #F9FAFB;
+  color: var(--gris-oscuro);
+  font-weight: 700;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-card);
+}
+
+.table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  vertical-align: middle;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr:hover {
+  background-color: #F9FAFB;
+}
+
+/* ==============================================================================
+   4. FORMULARIOS
+   ============================================================================== */
+.form-group {
+  margin-bottom: 1.25rem;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--inacap-negro);
+  margin-bottom: 0.35rem;
+}
+
+.form-label.required::after {
+  content: " *";
+  color: var(--inacap-rojo);
+}
+
+.form-control {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  background-color: #FFFFFF;
+  border: 1px solid #D1D5DB;
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--inacap-rojo);
+  box-shadow: 0 0 0 3px rgba(211, 18, 42, 0.12);
+}
+
+textarea.form-control {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.form-help {
+  font-size: 0.75rem;
+  color: var(--gris-medio);
+  margin-top: 0.3rem;
+}
+
+/* ==============================================================================
+   5. BADGES Y ETIQUETAS DE ESTADO (SOBRIOS)
+   ============================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.25rem 0.55rem;
+  border-radius: 4px;
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border: 1px solid #E5E7EB;
+  line-height: 1.2;
+}
+
+.badge-preinscrito {
+  background-color: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #1D4ED8;
+}
+
+.badge-recepcionado {
+  background-color: #F5F3FF;
+  border-color: #DDD6FE;
+  color: #6D28D9;
+}
+
+.badge-taller {
+  background-color: #FFFBEB;
+  border-color: #FDE68A;
+  color: #B45309;
+}
+
+.badge-pausado {
+  background-color: #FFF7ED;
+  border-color: #FED7AA;
+  color: #C2410C;
+}
+
+.badge-listo {
+  background-color: #F0FDF4;
+  border-color: #BBF7D0;
+  color: #15803D;
+}
+
+.badge-entregado {
+  background-color: #18181B;
+  border-color: #18181B;
+  color: #FFFFFF;
+}
+
+.badge-custodia {
+  background-color: #F3F4F6;
+  border-color: #D1D5DB;
+  color: #4B5563;
+}
+
+/* Código de Taller Correlativo */
+.kanban-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--inacap-negro);
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+}
+
+/* ==============================================================================
+   6. TABLERO KANBAN (TALLER TÉCNICO)
+   ============================================================================== */
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+@media (max-width: 900px) {
+  .kanban-board {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kanban-col {
+  background: #FFFFFF;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  box-shadow: var(--shadow-subtle);
+}
+
+.kanban-col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 2px solid var(--inacap-negro);
+}
+
+.kanban-col-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--inacap-negro);
+}
+
+.kanban-counter {
+  background: var(--inacap-negro);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+}
+
+.kanban-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 250px;
+}
+
+.kanban-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.kanban-card:hover {
+  border-color: var(--inacap-rojo);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+}
+
+.kanban-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.kanban-card-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--inacap-negro);
+  margin-bottom: 0.35rem;
+}
+
+.kanban-card-meta {
+  font-size: 0.8rem;
+  color: var(--gris-medio);
+  line-height: 1.45;
+}
+
+/* ==============================================================================
+   7. CHECKLISTS DE TALLER
+   ============================================================================== */
+.checklist-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.checklist-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.btn-chk {
+  background: #F3F4F6;
+  border: 1px solid #D1D5DB;
+  color: #4B5563;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s ease;
+}
+
+.btn-chk.active-ok {
+  background: var(--inacap-negro);
+  border-color: var(--inacap-negro);
+  color: #FFFFFF;
+}
+
+.btn-chk.active-nok {
+  background: var(--inacap-rojo);
+  border-color: var(--inacap-rojo);
+  color: #FFFFFF;
+}
+
+.btn-chk.active-na {
+  background: #6B7280;
+  border-color: #6B7280;
+  color: #FFFFFF;
+}
+
+/* ==============================================================================
+   8. MODALES
+   ============================================================================== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(18, 18, 20, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal-content {
+  background: #FFFFFF;
+  border-radius: var(--radius-md);
+  width: 100%;
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.75rem;
+  box-shadow: var(--shadow-modal);
+  border: 1px solid var(--border-card);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--inacap-negro);
+  margin: 0;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: var(--gris-medio);
+  cursor: pointer;
+  padding: 0 0.25rem;
+}
+.modal-close:hover {
+  color: var(--inacap-rojo);
+}
+
+.modal-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ==============================================================================
+   9. ESTRELLAS DE SATISFACCIÓN
+   ============================================================================== */
+.star-rating {
+  display: flex;
+  gap: 0.35rem;
+  font-size: 1.6rem;
+  color: #D1D5DB;
+  cursor: pointer;
+}
+
+.star-rating .star.active {
+  color: var(--inacap-rojo);
+}
+
+/* ==============================================================================
+   10. BARRA DE PROGRESO DE LA ORDEN (pasos del proceso)
+   ============================================================================== */
+.progreso-orden {
+  display: flex;
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 0.5rem 0.7rem;
+  background: #F9FAFB;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+}
+
+.progreso-paso {
+  flex: 1;
+  position: relative;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--gris-medio);
+  line-height: 1.2;
+}
+
+.progreso-paso::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: #D1D5DB;
+  z-index: 0;
+}
+
+.progreso-paso:first-child::before { display: none; }
+.progreso-paso.hecho::before,
+.progreso-paso.actual::before { background: var(--inacap-negro); }
+
+.progreso-punto {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 0.35rem;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2px solid #D1D5DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+}
+
+.progreso-paso.hecho .progreso-punto {
+  background: var(--inacap-negro);
+  border-color: var(--inacap-negro);
+  color: #FFFFFF;
+}
+
+.progreso-paso.actual .progreso-punto {
+  background: var(--inacap-rojo);
+  border-color: var(--inacap-rojo);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(211, 18, 42, 0.15);
+}
+
+.progreso-paso.actual { color: var(--inacap-rojo); }
+.progreso-paso.hecho { color: var(--inacap-negro); }
+
+/* Barra fina de avance del checklist */
+.barra-avance {
+  height: 6px;
+  background: #E5E7EB;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.35rem 0 0.75rem;
+}
+.barra-avance > span {
+  display: block;
+  height: 100%;
+  background: var(--inacap-rojo);
+  transition: width 0.25s ease;
+}
+
+/* Filtros */
+.barra-filtros {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+}
+.barra-filtros .form-control { margin: 0; }
+
+@media (max-width: 640px) {
+  .progreso-paso { font-size: 0.62rem; }
+}
+
+/* ==============================================================================
+   11. SELECTOR DE VARIOS SERVICIOS
+   ============================================================================== */
+.selector-servicios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.servicio-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  background: #FFFFFF;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.servicio-opcion:hover { border-color: var(--inacap-negro); }
+
+.servicio-opcion.marcado {
+  border-color: var(--inacap-rojo);
+  background: #FFF5F6;
+}
+
+.servicio-opcion input { margin-top: 0.25rem; accent-color: var(--inacap-rojo); }
+.servicio-opcion strong { display: block; font-size: 0.88rem; color: var(--inacap-negro); }
+.servicio-opcion small { display: block; font-size: 0.78rem; color: var(--gris-medio); line-height: 1.35; }
+
+
+/* ---- Ajustes propios de la demostración ---- */
+.demo-banner { background:#FFF8E1; border:1px solid #F5D98A; color:#7A5B00; border-radius:8px; padding:0.5rem 0.9rem; font-size:0.8rem; font-weight:600; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; }
+.login-wrap { max-width: 720px; margin: 0 auto; padding: 2rem 1rem; }
+.chip-perfil { display:flex; align-items:center; justify-content:space-between; gap:0.75rem; width:100%; text-align:left; background:#fff; border:1px solid var(--border-card); border-radius:8px; padding:0.75rem 1rem; margin-bottom:0.5rem; cursor:pointer; font-family:inherit; transition:all .12s; }
+.chip-perfil:hover { border-color: var(--inacap-rojo); background:#FFF5F6; }
+.chip-perfil strong { display:block; font-size:0.92rem; color:var(--inacap-negro); }
+.chip-perfil small { color:var(--gris-medio); font-size:0.78rem; }
+.lista-sintomas { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:0.4rem 0.9rem; margin-bottom:0.75rem; }
+.lista-sintomas label { display:flex; align-items:center; gap:0.45rem; font-size:0.85rem; cursor:pointer; }
+.lista-sintomas input { accent-color: var(--inacap-rojo); }
+.estado-paso { font-size:0.78rem; font-weight:700; }
+.estado-paso.ok { color:#166534; } .estado-paso.pendiente { color:var(--inacap-rojo); }
+.aviso-bloqueo { background:#FFF8F8; border:1px solid var(--inacap-rojo-borde); border-radius:4px; padding:0.6rem 0.85rem; font-size:0.82rem; color:var(--inacap-rojo); font-weight:600; margin-bottom:0.6rem; }
+.bloque-taller { background:#fff; border:1px solid var(--border-card); border-radius:var(--radius-sm); padding:0.85rem; margin-bottom:1rem; }
+.motivo-falla { display:block; margin-top:0.25rem; font-size:0.78rem; color:var(--inacap-rojo); font-weight:600; }
+.opciones-encendido { display:flex; gap:1.5rem; flex-wrap:wrap; }
+.opciones-encendido label { display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-weight:600; font-size:0.88rem; }
+.btn-chk:disabled { opacity:.55; cursor:not-allowed; }
+.item-estudiante { width:100%; text-align:left; background:#fff; border:1px solid var(--border-card); border-radius:var(--radius-sm); padding:0.7rem 0.85rem; margin-bottom:0.5rem; cursor:pointer; font-family:inherit; }
+.item-estudiante:hover { border-color:var(--inacap-negro); } .item-estudiante.activo { border-color:var(--inacap-rojo); background:#FFF5F6; }
+.item-estudiante strong { display:block; font-size:0.9rem; color:var(--inacap-negro); } .item-estudiante small { color:var(--gris-medio); font-size:0.78rem; }
+.layout-est { display:grid; grid-template-columns:300px 1fr; gap:1.25rem; align-items:flex-start; }
+@media (max-width:900px) { .layout-est { grid-template-columns:1fr; } }
+.estrellas { display:flex; gap:0.25rem; justify-content:center; margin:1rem 0 0.25rem; }
+.estrella { background:none; border:none; font-size:2.6rem; line-height:1; color:#D1D5DB; cursor:pointer; padding:0 .1rem; } .estrella.activa { color:var(--inacap-rojo); }
+.correo { text-align:left; background:#F9FAFB; border:1px solid var(--border-card); border-radius:8px; padding:0.9rem 1rem; font-size:0.84rem; line-height:1.55; white-space:pre-wrap; margin-top:0.75rem; }
+.kanban-card { cursor:pointer; }
+textarea.form-control { min-height:70px; }
+  </style>
+</head>
+<body>
+<div id="nav"></div>
+<div id="app"></div>
+
+<script>
+/* ==============================================================================
+   CLÍNICA DEL PC INACAP — DEMOSTRACIÓN AUTÓNOMA
+   Reproduce el flujo del sistema sin servidor ni base de datos: los datos viven en
+   el navegador (localStorage). Botón "Restablecer demostración" para volver al inicio.
+   ============================================================================== */
+const CLAVE = 'clinica_demo_v1';
+
+const SERVICIOS = [
+  { n: 'Mantención Física', d: 'Limpieza de ventiladores, cambio de pasta térmica' },
+  { n: 'Mantención Lógica', d: 'Optimización, limpieza de malware y temporales' },
+  { n: 'Formateo', d: 'Formateo e instalación de sistema operativo' }
+];
+const SINTOMAS = ['No enciende','Enciende pero no da imagen','Muy lento','Se calienta en exceso','Ruidos o ventilador fuerte','Se apaga o reinicia solo','Pantalla con fallas','Teclado o touchpad con fallas','Batería no carga o dura poco','Sin internet o WiFi','Virus o publicidad emergente','Pantallazo azul o errores del sistema','Almacenamiento lleno','Puertos USB no funcionan'];
+const CATALOGO = {
+  'Mantención Física': [['F-01','Inspección y Apertura: Verificación de pernos de chasis y desmontaje seguro'],['F-02','Limpieza y Desempolvado: Soplado de coolers y disipador térmico'],['F-03','Renovación Térmica: Limpieza y cambio de pasta térmica en CPU/GPU'],['F-04','Puertos e Interfaces: Limpieza y desoxidación de puertos I/O'],['F-05','Reensamblaje y Torque: Cierre de chasis y torque de tornillos']],
+  'Mantención Lógica': [['L-01','Depuración de Almacenamiento: Eliminación de temporales (%temp%) y liberador'],['L-02','Optimización de Inicio: Desactivación de apps redundantes y bloatware'],['L-03','Seguridad y Malware: Escaneo completo antivirus y antimalware'],['L-04','Integridad de Sistema: Comprobación con sfc /scannow y DISM'],['L-05','Controladores y Actualizaciones: Actualización de drivers críticos']],
+  'Formateo': [['R-01','Verificación de Respaldo: Comprobación obligatoria de consentimiento'],['R-02','Configuración de Arranque: Ajuste UEFI/BIOS y Secure Boot'],['R-03','Particionamiento e Instalación: Limpieza e instalación limpia de SO'],['R-04','Paquetería Base: Instalación de utilitarios base y ofimática'],['R-05','Comprobación Funcional: Reconocimiento de drivers y activación']]
+};
+const EN_PROCESO = ['Recepcionado','En Taller','Pausado','Listo para Entrega'];
+const EDITABLES = ['Recepcionado','En Taller','Pausado'];
+const ROLES = { admin:'Administrador General', docente:'Docente Supervisor', recepcion:'Recepción y Atención', tecnico:'Estudiante Técnico de Taller' };
+const INICIO = { admin:'panel', docente:'panel', recepcion:'recepcion', tecnico:'taller' };
+const ACCESO = { panel:['admin','docente'], recepcion:['admin','recepcion'], taller:['admin','tecnico'], entrega:['admin','tecnico'], estudiantes:['admin','docente'], metricas:['admin','docente'], admin:['admin'] };
+
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const pad = n => String(n).padStart(2, '0');
+const ahora = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const limpiarRut = r => (r || '').replace(/[^0-9kK]/g, '').toUpperCase();
+function formatRut(r) { const c = limpiarRut(r); if (c.length < 2) return c; let cu = c.slice(0, -1), f = ''; while (cu.length > 3) { f = '.' + cu.slice(-3) + f; cu = cu.slice(0, -3); } return cu + f + '-' + c.slice(-1); }
+function validRut(r) { const c = limpiarRut(r); if (c.length < 8 || c.length > 9) return false; let s = 0, m = 2; for (let i = c.length - 2; i >= 0; i--) { s += m * parseInt(c[i], 10); m = m < 7 ? m + 1 : 2; } const d = 11 - (s % 11); return (d === 11 ? '0' : d === 10 ? 'K' : String(d)) === c.slice(-1); }
+const maskRut = r => { const p = (r || '').split('-'); return p.length === 2 ? 'XX.XXX.XXX-' + p[1] : 'XX.XXX.XXX-X'; };
+const maskCorreo = c => { const [u, d] = (c || '').split('@'); return d ? u[0] + '***@' + d : ''; };
+const textoServicios = o => (o.servicios.length ? o.servicios : ['Sin definir']).join(' + ');
+const textoEnc = v => v === null ? 'Sin verificar' : v ? 'Sí enciende' : 'No enciende';
+
+function armarChecklist(servicios) {
+  const c = {};
+  servicios.forEach(s => (S.plantillas[s] || CATALOGO[s] || []).forEach(([cod, d]) => { if (!c[cod]) c[cod] = { d, r: 'PENDIENTE', m: '' }; }));
+  return c;
+}
+function sincronizar(o) {
+  const cat = armarChecklist(o.servicios);
+  Object.keys(o.checklist).forEach(k => { if (!cat[k] && o.checklist[k].r === 'PENDIENTE') delete o.checklist[k]; });
+  Object.keys(cat).forEach(k => { if (!o.checklist[k]) o.checklist[k] = cat[k]; });
+}
+
+/* ---------- estado y persistencia ---------- */
+let S;
+function cargar() { try { S = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { S = null; } if (!S || !S.ordenes) S = semilla(); }
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { /* sin almacenamiento: queda en memoria */ } }
+function nuevaOrden(p) {
+  const id = S.sig++;
+  const o = Object.assign({ id, etiqueta: 'CLI-PC-2026-' + String(id).padStart(4, '0'), estado: 'Preinscrito', servicios: [], confirmados: false, falla: '', encendido: null, inspeccion: '', tecnico: null, sintomas: [], sintomasDetalle: '', sugerencias: '', checklist: {}, obs: [], llamada: false, prueba: null, retiro: { tercero: false, nombre: '', rut: '' }, ingreso: ahora(), cierre: null }, p);
+  S.ordenes.push(o); return o;
+}
+function semilla() {
+  S = { sig: 1, ordenes: [], encuestas: {}, plantillas: {}, correos: [], sesion: null,
+    usuarios: [
+      { u:'admin', n:'Administrador General', rol:'admin' }, { u:'recepcion', n:'Camila Contreras', rol:'recepcion' },
+      { u:'tecnico1', n:'Matías Garrido', rol:'tecnico' }, { u:'tecnico2', n:'Fernanda López', rol:'tecnico' }, { u:'docente', n:'Pablo Pesce Sánchez', rol:'docente' }] };
+  const cli = {
+    p1: { rut:'18.452.910-6', nombre:'Carlos Vega Morales', tel:'+56 9 8452 1190', email:'carlos.vega@gmail.com', comuna:'San Pedro de la Paz' },
+    p2: { rut:'12.784.331-7', nombre:'María Elena Fuentes', tel:'+56 9 7781 4420', email:'m.fuentes@inacap.cl', comuna:'Concepción' },
+    p3: { rut:'20.119.458-K', nombre:'Rodrigo Parra Alarcón', tel:'+56 9 6321 0098', email:'rodrigo.parra20@inacapmail.cl', comuna:'Coronel' } };
+  const o1 = nuevaOrden({ cliente: cli.p1, equipo:{ tipo:'Notebook', marca:'Lenovo', modelo:'IdeaPad 3 15ITL6', serie:'PF29XKL9' }, estado:'En Taller', tecnico:'Matías Garrido', servicios:['Mantención Física'], confirmados:true, falla:'Calienta en exceso y ventilador suena fuerte', encendido:true, inspeccion:'Carcasa con rayones leves en tapa.', sintomas:['Se calienta en exceso','Ruidos o ventilador fuerte'], sintomasDetalle:'El ventilador suena fuerte desde hace semanas y se apaga al jugar.' });
+  o1.checklist = armarChecklist(o1.servicios); o1.checklist['F-01'].r = 'OK'; o1.checklist['F-02'].r = 'OK';
+  nuevaOrden({ cliente: cli.p1, equipo:{ tipo:'Notebook', marca:'HP', modelo:'Pavilion x360', serie:'' }, estado:'Preinscrito', servicios:['Mantención Lógica'], falla:'Sistema lento y mucha publicidad emergente' });
+  const o3 = nuevaOrden({ cliente: cli.p2, equipo:{ tipo:'All-in-One', marca:'HP', modelo:'24-df0014la', serie:'8CC0210MQP' }, estado:'Listo para Entrega', tecnico:'Fernanda López', servicios:['Mantención Lógica'], confirmados:true, falla:'Programas no abren y Windows desactualizado', encendido:true, inspeccion:'Pantalla sin rayas.', llamada:true, sugerencias:'Se recomienda ampliar la memoria RAM a 8 GB y mantener el antivirus activo.', sintomas:['Muy lento'] });
+  o3.checklist = armarChecklist(o3.servicios); Object.values(o3.checklist).forEach(i => i.r = 'OK');
+  o3.obs.push({ f: ahora(), a:'Fernanda López', t:'Se eliminaron 14 GB de temporales y se desinstalaron 3 programas no deseados.' });
+  const o4 = nuevaOrden({ cliente: cli.p3, equipo:{ tipo:'Notebook', marca:'Asus', modelo:'TUF Gaming FX505', serie:'L4NRCX0184' }, estado:'Entregado Conforme', tecnico:'Ignacio Soto', servicios:['Formateo'], confirmados:true, falla:'Pantallazos azules tras actualización fallida', encendido:true, llamada:true, prueba: ahora(), cierre: ahora() });
+  o4.checklist = armarChecklist(o4.servicios); Object.values(o4.checklist).forEach(i => i.r = 'OK');
+  S.encuestas[cli.p3.rut] = { token:'demo-rodrigo', estado:'Enviada', nota:5, comentario:'Excelente servicio de los estudiantes, quedó impecable y muy rápido.', respondida: ahora() };
+  const o5 = nuevaOrden({ cliente: cli.p2, equipo:{ tipo:'Notebook', marca:'Dell', modelo:'Inspiron 15', serie:'' }, estado:'Recepcionado', tecnico:'Matías Garrido', servicios:['Mantención Lógica'], falla:'Se queda pegado al iniciar Windows y tiene muchos programas abiertos', inspeccion:'Sin daños visibles en la carcasa.' });
+  o5.checklist = armarChecklist(o5.servicios);
+  return S;
+}
+const orden = id => S.ordenes.find(o => o.id === Number(id));
+const usuario = () => S.sesion ? S.usuarios.find(u => u.u === S.sesion) : null;
+const tecnicos = () => S.usuarios.filter(u => u.rol === 'tecnico');
+
+/* ---------- interfaz: avisos, ventanas y diálogos ---------- */
+function toast(msg, tipo = 'success') {
+  let c = $('#toasts'); if (!c) { c = document.createElement('div'); c.id = 'toasts'; c.style.cssText = 'position:fixed;top:20px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;'; document.body.appendChild(c); }
+  const t = document.createElement('div'); const col = tipo === 'danger' ? '#D3122A' : tipo === 'warning' ? '#F59E0B' : '#111827';
+  t.style.cssText = `background:#121214;color:#fff;padding:12px 18px;border-radius:6px;font-size:.85rem;font-weight:600;border-left:4px solid ${col};box-shadow:0 10px 25px rgba(0,0,0,.25);max-width:380px;`;
+  t.textContent = msg; c.appendChild(t); setTimeout(() => t.remove(), 3600);
+}
+function modal(html, ancho = 650) {
+  $('#modal')?.remove(); const d = document.createElement('div'); d.className = 'modal-overlay active'; d.id = 'modal';
+  d.innerHTML = `<div class="modal-content" style="max-width:${ancho}px">${html}</div>`;
+  d.addEventListener('mousedown', e => { if (e.target === d) cerrarModal(); }); document.body.appendChild(d);
+}
+function cerrarModal() { $('#modal')?.remove(); ordenActiva = null; }
+function dialogo(cuerpo, botones) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'modal-overlay active'; d.style.zIndex = 2000;
+    d.innerHTML = `<div class="modal-content" style="max-width:460px">${cuerpo}<div class="modal-footer" style="display:flex;justify-content:flex-end;gap:.5rem;">${botones.map((b, i) => `<button class="btn ${b.c} btn-sm" data-i="${i}">${esc(b.t)}</button>`).join('')}</div></div>`;
+    const fin = v => { d.remove(); res(v); };
+    d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) botones[b.dataset.i].f(d, fin); else if (e.target === d) fin(null); });
+    document.body.appendChild(d); (d.querySelector('textarea') || d.querySelector('[data-i]:last-child')).focus();
+  });
+}
+const confirmar = (msg, { titulo = 'Confirmar acción', ok = 'Confirmar', cancelar = 'Cancelar' } = {}) =>
+  dialogo(`<div class="modal-header"><h3 class="modal-title">${esc(titulo)}</h3></div><p style="font-size:.92rem;line-height:1.5;color:var(--text-secondary)">${esc(msg)}</p>`,
+    [{ t: cancelar, c: 'btn-outline', f: (d, f) => f(false) }, { t: ok, c: 'btn-primary', f: (d, f) => f(true) }]).then(v => v === true);
+const pedirTexto = (titulo, msg, { valor = '', ok = 'Guardar', ph = '' } = {}) =>
+  dialogo(`<div class="modal-header"><h3 class="modal-title">${esc(titulo)}</h3></div><p style="font-size:.88rem;color:var(--text-secondary);margin-bottom:.75rem">${esc(msg)}</p><textarea class="form-control" rows="3" placeholder="${esc(ph)}">${esc(valor)}</textarea><div class="err" style="display:none;color:var(--inacap-rojo);font-size:.8rem;font-weight:600;margin-top:.4rem">Este dato es obligatorio.</div>`,
+    [{ t: 'Cancelar', c: 'btn-outline', f: (d, f) => f(null) }, { t: ok, c: 'btn-primary', f: (d, f) => { const v = d.querySelector('textarea').value.trim(); if (!v) { d.querySelector('.err').style.display = 'block'; return; } f(v); } }]);
+
+/* ---------- piezas visuales ---------- */
+function badge(estado) {
+  const m = { 'Preinscrito':['badge-preinscrito','Pre-inscrito (QR)'], 'Recepcionado':['badge-recepcionado','Recepcionado'], 'En Taller':['badge-taller','En Taller Técnico'], 'Pausado':['badge-pausado','Pausado / Traspaso'], 'Listo para Entrega':['badge-listo','Listo para Entrega'], 'Entregado Conforme':['badge-entregado','Entregado Conforme'], 'En Custodia':['badge-custodia','En Custodia / Pañol'] }[estado] || ['badge-custodia', estado];
+  return `<span class="badge ${m[0]}">${m[1]}</span>`;
+}
+function progreso(estado) {
+  const fases = ['Pre-inscripción','Recepción','Taller','Prueba con el cliente','Cierre'];
+  const act = { 'Preinscrito':0,'Recepcionado':1,'En Taller':2,'Pausado':2,'Listo para Entrega':3,'En Custodia':3,'Entregado Conforme':5 }[estado] ?? 0;
+  return `<div class="progreso-orden">${fases.map((n, i) => `<div class="progreso-paso ${i < act ? 'hecho' : i === act ? 'actual' : ''}"><div class="progreso-punto">${i < act ? '&#10003;' : i + 1}</div>${n}</div>`).join('')}</div>`;
+}
+function selectorServicios(id, marcados = []) {
+  return `<div id="${id}" class="selector-servicios">${SERVICIOS.map(s => `<label class="servicio-opcion ${marcados.includes(s.n) ? 'marcado' : ''}"><input type="checkbox" value="${esc(s.n)}" ${marcados.includes(s.n) ? 'checked' : ''} data-acc="marcarServ"><span><strong>${esc(s.n)}</strong><small>${esc(s.d)}</small></span></label>`).join('')}</div>`;
+}
+const leerServicios = id => $$(`#${id} input:checked`).map(i => i.value);
+function estadoEncuesta(o) {
+  const e = S.encuestas[o.cliente.rut];
+  if (e && e.respondida) return `Respondida (${e.nota}/5)`;
+  if (e) return { 'Enviada':'Enviada al correo del cliente', 'Sin correo':'No se envió: el cliente no tiene correo registrado' }[e.estado] || e.estado;
+  return o.estado === 'Entregado Conforme' ? 'Se enviará al cerrar el último equipo del cliente' : 'Aún no corresponde';
+}
+function bitacora(o) {
+  const items = Object.entries(o.checklist), cu = r => items.filter(([, i]) => i.r === r).length, rev = items.filter(([, i]) => i.r !== 'PENDIENTE').length;
+  const fallas = items.filter(([, i]) => i.r === 'FALLA'), ev = o.obs.filter(x => /^\[(PAUSA|LISTO|HALLAZGO)/.test(x.t)), notas = o.obs.filter(x => !/^\[(PAUSA|LISTO|HALLAZGO)/.test(x.t));
+  const filas = [
+    ['Equipo', `${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} ${esc(o.equipo.modelo)}`], ['Observación del cliente', esc(o.falla || 'Sin descripción')],
+    ['Servicios', esc(textoServicios(o)) + (o.confirmados ? ' <span style="color:var(--gris-medio)">(confirmados con el cliente)</span>' : ' <span style="color:var(--inacap-rojo)">(por confirmar)</span>')],
+    ['Técnico', esc(o.tecnico || 'Sin asignar')], ['N° de serie', esc(o.equipo.serie || 'Sin registrar')], ['Encendido', textoEnc(o.encendido)],
+    ['Síntomas', (o.sintomas.length || o.sintomasDetalle) ? esc([...o.sintomas, o.sintomasDetalle].filter(Boolean).join(' · ')) : 'Sin registrar'],
+    ['Checklist', items.length ? `${rev} de ${items.length} revisados — OK: ${cu('OK')} · Falla: ${cu('FALLA')} · N/A: ${cu('NO_APLICA')} · Pendientes: ${cu('PENDIENTE')}` : 'Sin checklist'], ['Estado', badge(o.estado)]];
+  let h = `<div style="display:grid;grid-template-columns:minmax(90px,140px) 1fr;gap:.35rem .85rem;font-size:.84rem;align-items:start">${filas.map(([k, v]) => `<div style="color:var(--gris-medio);font-weight:700">${k}</div><div>${v}</div>`).join('')}</div>`;
+  if (fallas.length) h += `<div style="margin-top:.85rem;font-size:.84rem"><strong style="color:var(--inacap-rojo)">Fallas detectadas (${fallas.length})</strong><ul style="margin:.35rem 0 0;padding-left:1.1rem;line-height:1.55">${fallas.map(([c, i]) => `<li><strong>${esc(c)}</strong> ${esc(i.d)}<br><span style="color:var(--text-secondary)">Motivo: ${esc(i.m || 'Sin motivo registrado')}</span></li>`).join('')}</ul></div>`;
+  if (o.sugerencias) h += `<div style="margin-top:.85rem;font-size:.84rem"><strong>Sugerencias para el cliente</strong><div style="margin-top:.25rem;line-height:1.5;color:var(--text-secondary)">${esc(o.sugerencias)}</div></div>`;
+  if (o.estado === 'Entregado Conforme') h += `<div style="margin-top:.85rem;font-size:.84rem"><strong>Cierre</strong><div style="margin-top:.25rem;line-height:1.5;color:var(--text-secondary)">Visto bueno: prueba conjunta del técnico y el cliente${o.prueba ? ` (${esc(o.prueba)})` : ''}<br>${o.retiro.tercero ? 'Retiró un tercero: ' + esc(o.retiro.nombre) : 'Retiró el titular'} · Encuesta: ${esc(estadoEncuesta(o))}</div></div>`;
+  if (ev.length) h += `<div style="margin-top:.85rem;font-size:.84rem"><strong>Eventos del proceso (${ev.length})</strong><ul style="margin:.35rem 0 0;padding-left:1.1rem;line-height:1.55">${ev.map(x => `<li>${esc(x.f)} — ${esc(x.a)}: ${esc(x.t)}</li>`).join('')}</ul></div>`;
+  if (notas.length) h += `<div style="margin-top:.85rem;font-size:.84rem"><strong>Notas</strong><ul style="margin:.35rem 0 0;padding-left:1.1rem;line-height:1.55">${notas.map(x => `<li>${esc(x.f)} — ${esc(x.a)}: ${esc(x.t)}</li>`).join('')}</ul></div>`;
+  return h;
+}
+
+/* ---------- menú lateral y enrutador ---------- */
+function menu() {
+  const u = usuario(), r = u ? u.rol : 'publico', cl = ruta();
+  const a = (k, h, t) => `<li class="nav-item"><a href="#/${h}" class="${cl === k ? 'active' : ''}">${t}</a></li>`;
+  const items = { admin:[a('panel','panel','Panel'),a('preinscripcion','preinscripcion','1. Pre-inscripción'),a('recepcion','recepcion','2. Recepción'),a('taller','taller','3-5. Taller'),a('entrega','entrega','6-9. Retiro y Cierre'),a('estudiantes','estudiantes','Estudiantes'),a('metricas','metricas','Métricas'),a('admin','admin','Administración')],
+    docente:[a('panel','panel','Panel'),a('estudiantes','estudiantes','Estudiantes'),a('metricas','metricas','Métricas')], recepcion:[a('recepcion','recepcion','Recepción')],
+    tecnico:[a('taller','taller','Mi Mesa de Taller'),a('entrega','entrega','Retiro y Cierre')], publico:[a('preinscripcion','preinscripcion','Pre-inscripción QR'),a('login','login','Ingresar al Sistema')] }[r];
+  document.body.classList.add('con-sidebar');
+  $('#nav').innerHTML = `<button class="sidebar-toggle" id="burger" aria-label="Abrir menú">&#9776;</button><div class="sidebar-fondo" id="fondo"></div>
+  <aside class="sidebar" id="sidebar"><a href="#/${u ? INICIO[r] : 'login'}" class="brand sidebar-brand"><span class="brand-badge">INACAP</span><div><span class="brand-title">Clínica del PC</span><span class="brand-subtitle">San Pedro de la Paz • TI3043</span></div></a>
+  <nav><ul class="nav-links">${items.join('')}</ul></nav>
+  <div class="sidebar-usuario">${u ? `<div class="sidebar-usuario-nombre">${esc(u.n)}</div><div class="sidebar-usuario-rol">${esc(ROLES[u.rol])}</div><button class="btn btn-outline btn-sm btn-block" data-acc="salir">Salir</button>` : `<a href="#/login" class="btn btn-primary btn-sm btn-block">Ingresar</a>`}
+  <button class="btn btn-outline btn-sm btn-block" style="margin-top:.5rem;font-size:.72rem" data-acc="reset">Restablecer demostración</button></div></aside>`;
+  $('#burger').onclick = () => alternarMenu(); $('#fondo').onclick = () => alternarMenu(false);
+}
+function alternarMenu(v) { const m = $('#sidebar'); const mostrar = typeof v === 'boolean' ? v : !m.classList.contains('abierto'); m.classList.toggle('abierto', mostrar); $('#fondo').classList.toggle('visible', mostrar); }
+function parsear() { const h = location.hash.replace(/^#\/?/, ''); const [p, q] = h.split('?'); const partes = p.split('/'); return { ruta: partes[0] || 'login', param: partes[1], q: new URLSearchParams(q || '') }; }
+const ruta = () => parsear().ruta;
+const ir = r => { location.hash = '#/' + r; };
+
+function render() {
+  cerrarModal(); const { ruta: r, param, q } = parsear(); const u = usuario();
+  if (r === 'encuesta') { document.body.classList.remove('con-sidebar'); $('#nav').innerHTML = ''; $('#app').innerHTML = vistaEncuesta(param); return; }
+  if (r === 'login') { if (u) return ir(INICIO[u.rol]); menu(); $('#app').innerHTML = vistaLogin(); return; }
+  if (r === 'preinscripcion') { if (u && (u.rol === 'tecnico' || u.rol === 'docente')) return ir(INICIO[u.rol]); menu(); $('#app').innerHTML = vistaPre(u); return; }
+  if (!u) return ir('login');
+  if (!ACCESO[r]) return ir(INICIO[u.rol]);
+  if (!ACCESO[r].includes(u.rol)) { toast('Esa sección no corresponde a tu perfil. Te devolvimos a tu área de trabajo.', 'warning'); return ir(INICIO[u.rol]); }
+  menu(); const f = { panel:vistaPanel, recepcion:vistaRecepcion, taller:vistaTaller, entrega:vistaEntrega, estudiantes:vistaEstudiantes, metricas:vistaMetricas, admin:vistaAdmin }[r];
+  $('#app').innerHTML = `<main class="main-content"><div class="demo-banner"><span>Versión de demostración: funciona sin servidor ni base de datos. Los cambios se guardan solo en este navegador.</span></div>${f(q)}</main>`;
+  ({ recepcion:iniRecepcion, taller:iniTaller, entrega:iniEntrega, estudiantes:iniEstudiantes, admin:iniAdmin }[r] || (() => {}))(q, param);
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', render);
+
+/* ---------- LOGIN ---------- */
+function vistaLogin() {
+  return `<div class="login-wrap"><div style="text-align:center;margin-bottom:1.5rem"><span class="brand-badge" style="font-size:1rem">INACAP</span><h1 style="font-size:1.6rem;font-weight:800;margin-top:.7rem">Clínica del PC</h1><p style="color:var(--gris-medio);font-size:.9rem">Demostración del sistema de gestión y trazabilidad • Sede San Pedro de la Paz</p></div>
+  <div class="demo-banner"><span>Elige un perfil para entrar (no se necesita contraseña en la demostración). Todo funciona sin servidor ni base de datos.</span></div>
+  <div class="card"><div class="card-header"><h2 class="card-title">Perfiles del sistema</h2></div>
+  ${S.usuarios.map(x => `<button class="chip-perfil" data-acc="entrar" data-u="${esc(x.u)}"><span><strong>${esc(x.n)}</strong><small>${esc(ROLES[x.rol])} • usuario: ${esc(x.u)}</small></span><span class="btn btn-outline btn-sm">Entrar ➔</span></button>`).join('')}</div>
+  <p style="text-align:center;margin-top:1rem"><a href="#/preinscripcion" class="btn btn-outline btn-sm">📱 Ir a la pre-inscripción pública (sin ingresar)</a></p></div>`;
+}
+
+/* ---------- PRE-INSCRIPCIÓN ---------- */
+function vistaPre(u) {
+  const ex = u && (u.rol === 'recepcion' || u.rol === 'admin');
+  return `<main class="main-content"><div class="demo-banner"><span>Versión de demostración: funciona sin servidor ni base de datos.</span></div>
+  <div class="page-header"><div><div class="step-indicator">${ex ? 'Pasos 01 y 02 • Registro Express en Recepción' : 'Paso 01 • Portal Móvil Comunitario'}</div><h1 class="page-title">${ex ? 'Registro Express (Sin QR)' : 'Pre-inscripción de Dispositivo'}</h1><p class="page-subtitle">${ex ? 'Inscribe en recepción a quien llega sin pre-inscripción. Al terminar podrás recepcionar el equipo de inmediato.' : 'Portal público para enrolamiento de computadores con validación de RUT.'}</p></div></div>
+  <div id="pre-ok" class="card" style="display:none;max-width:600px;margin:0 auto 1.5rem;border-top:4px solid var(--inacap-rojo);text-align:center"></div>
+  <div class="card" id="pre-card"><div class="card-header"><h2 class="card-title">Ficha de Ingreso y Datos del Titular</h2><span style="font-size:.78rem;color:var(--gris-medio);font-weight:600">Campos obligatorios (*)</span></div>
+  <div class="grid-2"><div class="form-group"><label class="form-label required">RUT del Titular</label><input id="p-rut" class="form-control" placeholder="12.345.678-5"><div class="form-help" id="p-rut-h">Formato con puntos y guion (Módulo 11).</div></div>
+  <div class="form-group"><label class="form-label required">Nombre Completo</label><input id="p-nombre" class="form-control" placeholder="Ej: Marcela González Soto"></div>
+  <div class="form-group"><label class="form-label required">Teléfono Celular</label><input id="p-tel" class="form-control" placeholder="+56 9 1234 5678"></div>
+  <div class="form-group"><label class="form-label required">Correo Electrónico</label><input id="p-email" class="form-control" placeholder="nombre@correo.cl"><div class="form-help">Aquí te llegará la encuesta de satisfacción.</div></div></div>
+  <div class="grid-3"><div class="form-group"><label class="form-label required">Tipo de Dispositivo</label><select id="p-tipo" class="form-control"><option>Notebook</option><option>Desktop</option><option>All-in-One</option><option>Mac</option></select></div>
+  <div class="form-group"><label class="form-label required">Marca</label><input id="p-marca" class="form-control" placeholder="Ej: Lenovo, HP, Asus, Dell"></div>
+  <div class="form-group"><label class="form-label">Modelo</label><input id="p-modelo" class="form-control" placeholder="Ej: IdeaPad 3"></div></div>
+  <div class="form-group"><label class="form-label required">Servicios Solicitados</label>${selectorServicios('p-serv', ['Mantención Física'])}<div class="form-help">Puedes marcar más de uno. El técnico los confirmará contigo al revisar el equipo.</div></div>
+  <div class="form-group"><label class="form-label required">Falla o Síntoma Detectado</label><textarea id="p-falla" class="form-control" placeholder="Describa brevemente qué problema presenta su equipo..."></textarea></div>
+  <label style="display:flex;gap:.6rem;font-size:.84rem;color:var(--text-secondary);margin:1rem 0"><input type="checkbox" id="p-cons" checked style="accent-color:var(--inacap-rojo)"><span><strong style="color:var(--inacap-negro)">Acepto los Términos de Servicio y el Consentimiento de Datos (Ley N° 19.628).</strong> Autorizo el tratamiento de mis datos personales solo para la gestión del evento.</span></label>
+  <button class="btn btn-primary btn-block" style="padding:.85rem" data-acc="preEnviar" data-ex="${ex ? 1 : 0}">Confirmar Pre-inscripción ➔</button></div></main>`;
+}
+function preEnviar(ex) {
+  const v = id => $('#' + id).value.trim(), rut = formatRut(v('p-rut')), servs = leerServicios('p-serv');
+  if (!validRut(rut)) return toast('Ingrese un RUT válido antes de continuar.', 'danger');
+  if (!v('p-nombre') || !v('p-tel') || !v('p-marca') || !v('p-falla')) return toast('Complete los campos obligatorios.', 'danger');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('p-email'))) return toast('El correo electrónico no es válido.', 'danger');
+  if (!servs.length) return toast('Marque al menos un servicio.', 'danger');
+  if (!$('#p-cons').checked) return toast('Debe aceptar el consentimiento informado.', 'danger');
+  const existente = S.ordenes.find(o => o.cliente.rut === rut);
+  const cliente = existente && !ex ? existente.cliente : { rut, nombre: v('p-nombre'), tel: v('p-tel'), email: v('p-email'), comuna: 'San Pedro de la Paz' };
+  const o = nuevaOrden({ cliente, equipo: { tipo: v('p-tipo'), marca: v('p-marca'), modelo: v('p-modelo') || 'No especificado', serie: '' }, servicios: servs, falla: v('p-falla') });
+  o.checklist = armarChecklist(o.servicios); guardar();
+  $('#pre-card').style.display = 'none'; const ok = $('#pre-ok'); ok.style.display = 'block';
+  ok.innerHTML = `<div style="width:56px;height:56px;border-radius:50%;background:var(--inacap-negro);color:#fff;font-size:1.7rem;display:flex;align-items:center;justify-content:center;margin:.5rem auto .9rem">&#10003;</div>
+  <h3 style="font-size:1.4rem;font-weight:800">${ex ? '¡Equipo registrado!' : '¡Pre-inscripción registrada!'}</h3><p style="font-size:.9rem;color:var(--gris-medio);margin-top:.35rem">${ex ? 'Rotula el equipo con este código y continúa con la recepción.' : 'Guarda este código: lo necesitarás en Recepción.'}</p>
+  <div style="background:#F9FAFB;border:1px dashed var(--border-card);border-radius:6px;padding:1.25rem;margin:1.25rem auto;max-width:380px"><div class="kanban-code" style="font-size:1.6rem;display:inline-block">${o.etiqueta}</div><div style="font-size:.88rem;font-weight:600;margin-top:.4rem">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} — ${esc(cliente.nombre)}</div><div style="font-size:.82rem;color:var(--inacap-rojo);font-weight:700;margin-top:.25rem">${esc(textoServicios(o))}</div></div>
+  <div style="display:flex;gap:.65rem;justify-content:center;flex-wrap:wrap"><button class="btn btn-outline btn-sm" data-acc="otroEquipo">+ Inscribir otro computador</button>${ex ? `<a class="btn btn-secondary btn-sm" href="#/recepcion?q=${encodeURIComponent(rut)}">Recepcionar ahora ➔</a>` : `<a class="btn btn-secondary btn-sm" href="#/login">Acceso Recepción ➔</a>`}</div>`;
+  window.scrollTo(0, 0);
+}
+
+/* ---------- PANEL ---------- */
+function vistaPanel() {
+  const u = usuario(), n = e => S.ordenes.filter(o => Array.isArray(e) ? e.includes(o.estado) : o.estado === e).length;
+  const mods = [['Pre-inscripción QR', 'Paso 01 • Móvil', 'Portal abierto para escanear con el código QR. Captura de RUT, servicios y consentimiento informado.', 'preinscripcion', 'admin'], ['Recepción', 'Paso 02 • Recepción', 'Búsqueda por nombre o RUT, inspección visual, ticket y asignación del técnico.', 'recepcion', 'admin'], ['Taller Técnico', 'Pasos 03-05 • Taller', 'Encendido, síntomas, confirmación de servicios, checklist con motivo de falla, sugerencias y bitácora.', 'taller', 'admin'], ['Retiro y Cierre', 'Pasos 06-09 • Retiro y cierre', 'Llamada al cliente, prueba junto a él (visto bueno final), retiro por terceros y cierre. La encuesta se envía al correo.', 'entrega', 'admin'], ['Equipos por Estudiante', 'Supervisión • Estudiantes', 'Revisa qué equipos atendió cada estudiante, su estado y la bitácora.', 'estudiantes', 'todos'], ['Reportes y Métricas', 'Supervisión • Reportería', 'Servicios atendidos, satisfacción promedio y estado de los equipos.', 'metricas', 'todos']].filter(m => m[4] === 'todos' || u.rol === 'admin');
+  const abrir = o => u.rol === 'admin' ? (o.estado === 'Preinscrito' ? `recepcion?orden=${o.id}` : EDITABLES.includes(o.estado) ? `taller/${o.id}` : o.estado === 'Listo para Entrega' ? `entrega?orden=${o.id}` : `estudiantes?orden=${o.id}`) : (o.estado === 'Preinscrito' ? null : `estudiantes?orden=${o.id}`);
+  return `<div class="page-header"><div><div class="step-indicator">Sistema de Gestión Institucional • 9 Pasos Operativos</div><h1 class="page-title">Panel de Control y Trazabilidad</h1><p class="page-subtitle">Seguimiento en tiempo real de los equipos de la jornada técnica comunitaria.</p></div></div>
+  <div class="grid-4"><div class="stat-card"><div class="stat-val">${n('Preinscrito')}</div><div class="stat-label">Pre-inscritos (QR)</div></div><div class="stat-card"><div class="stat-val">${n(['En Taller', 'Pausado'])}</div><div class="stat-label">En Taller Técnico</div></div><div class="stat-card"><div class="stat-val">${n('Listo para Entrega')}</div><div class="stat-label">Listos para Entrega</div></div><div class="stat-card"><div class="stat-val">${n('Entregado Conforme')}</div><div class="stat-label">Entregados Conformes</div></div></div>
+  <div class="card" style="margin-top:2rem"><div class="card-header"><h2 class="card-title">Tus módulos</h2></div><div class="grid-3">${mods.map(m => `<div class="card-modulo"><div><span class="modulo-paso-badge">${m[1]}</span><h3 style="font-size:1.1rem;font-weight:800;margin-bottom:.4rem">${m[0]}</h3><p style="font-size:.84rem;color:var(--gris-medio);margin-bottom:1.25rem;line-height:1.45">${m[2]}</p></div><a href="#/${m[3]}" class="btn btn-outline btn-sm btn-block">Abrir ➔</a></div>`).join('')}</div></div>
+  <div class="card" style="margin-top:2rem"><div class="card-header"><h2 class="card-title">Monitor de Órdenes en Tiempo Real</h2></div><div class="table-responsive"><table class="table"><thead><tr><th>Identificador</th><th>Dispositivo</th><th>Titular</th><th>Servicios</th><th>Técnico</th><th>Estado</th><th style="text-align:right">Acción</th></tr></thead><tbody>
+  ${[...S.ordenes].reverse().map(o => { const a = abrir(o); return `<tr><td><span class="kanban-code">${o.etiqueta}</span></td><td><strong>${esc(o.equipo.tipo)}</strong> ${esc(o.equipo.marca)} <span style="color:var(--gris-medio)">${esc(o.equipo.modelo)}</span></td><td>${esc(o.cliente.nombre)}<br><small style="color:var(--gris-medio)">${esc(o.cliente.tel)}</small></td><td><span style="font-weight:700">${esc(textoServicios(o))}</span></td><td>${o.tecnico ? esc(o.tecnico) : '<em style="color:var(--gris-medio)">Por asignar</em>'}</td><td>${badge(o.estado)}${o.obs.some(x => x.t.startsWith('[HALLAZGO')) ? '<br><span class="badge badge-custodia">Hallazgo legal</span>' : ''}</td><td style="text-align:right">${a ? `<a href="#/${a}" class="btn btn-outline btn-sm">Abrir ➔</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+
+/* ---------- RECEPCIÓN ---------- */
+function vistaRecepcion() {
+  return `<div class="page-header"><div><div class="step-indicator">Paso 02 • Servicio al Cliente</div><h1 class="page-title">Recepción y Constatación Inicial</h1><p class="page-subtitle">Búsqueda por nombre o RUT del titular, inspección visual del equipo y asignación del técnico que lo atenderá.</p></div><div><a href="#/preinscripcion" class="btn btn-outline btn-sm">+ Registro Express (Sin QR)</a></div></div>
+  <div class="card" style="padding:1.25rem"><label class="form-label required">Buscar por nombre o RUT del Titular:</label><input type="search" id="r-q" class="form-control" placeholder="Ej: Carlos Vega  o  18.452.910-6" autocomplete="off"><div class="form-help">Sin importar tildes ni mayúsculas. Los resultados aparecen mientras escribes.</div></div>
+  <div class="grid-2"><div class="card"><div class="card-header"><h2 class="card-title">Equipos Asociados a este Titular</h2><span class="badge" id="r-cnt">0 encontrados</span></div><div id="r-lista" style="display:flex;flex-direction:column;gap:.5rem"><div style="text-align:center;color:var(--gris-claro);padding:2rem">Escriba un nombre o RUT para ver los equipos, o seleccione uno del listado inferior.</div></div>
+  <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle)"><h4 style="font-size:.82rem;color:var(--text-secondary);margin-bottom:.5rem;text-transform:uppercase;font-weight:700">Pre-inscripciones en espera de Recepción:</h4><div id="r-pend" style="display:flex;flex-direction:column;gap:.5rem;max-height:220px;overflow-y:auto"></div></div></div>
+  <div class="card"><div class="card-header"><h2 class="card-title">Ficha de Admisión del Equipo</h2><span id="r-cod" class="kanban-code" style="display:none"></span></div><div id="r-ficha"><div style="background:#F9FAFB;border:1px solid var(--border-card);padding:1rem;border-radius:6px;color:var(--gris-medio);font-size:.85rem">Seleccione un equipo de la lista izquierda para completar su recepción.</div></div></div></div>`;
+}
+let recSel = null;
+function iniRecepcion(q) {
+  pintarPend(); $('#r-q').oninput = () => buscar();
+  if (q.get('q')) { $('#r-q').value = q.get('q'); buscar(); }
+  if (q.get('orden')) { const o = orden(q.get('orden')); if (o) { $('#r-q').value = o.cliente.rut; buscar(); selRec(o.id); } }
+}
+function pintarPend() {
+  const l = S.ordenes.filter(o => o.estado === 'Preinscrito');
+  $('#r-pend').innerHTML = l.length ? l.map(o => `<div data-acc="pend" data-rut="${esc(o.cliente.rut)}" style="background:#fff;border:1px solid var(--border-card);border-radius:4px;padding:.6rem .75rem;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><div><strong>${o.etiqueta}</strong> — ${esc(o.cliente.nombre)}<br><small style="color:var(--gris-medio)">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} | ${esc(textoServicios(o))}</small></div><button class="btn btn-outline btn-sm">Atender</button></div>`).join('') : '<div style="font-size:.8rem;color:var(--gris-claro);padding:.5rem">No hay pre-inscripciones pendientes.</div>';
+}
+function buscar() {
+  const t = $('#r-q').value.trim(); if (!t) { $('#r-cnt').textContent = '0 encontrados'; return; }
+  const palabras = norm(t).split(/\s+/), dig = /\d/.test(t), rb = limpiarRut(t).toLowerCase();
+  const l = S.ordenes.filter(o => { const nom = norm(o.cliente.nombre); return palabras.every(p => nom.includes(p)) || (dig && rb && limpiarRut(o.cliente.rut).toLowerCase().includes(rb)); });
+  const grupos = {}; l.forEach(o => (grupos[o.cliente.rut] = grupos[o.cliente.rut] || []).push(o));
+  $('#r-cnt').textContent = l.length ? `${l.length} equipo(s) • ${Object.keys(grupos).length} titular(es)` : '0 encontrados';
+  $('#r-lista').innerHTML = !l.length ? `<div style="text-align:center;color:var(--inacap-rojo);padding:1.5rem;background:#FFF5F5;border-radius:4px;border:1px solid var(--inacap-rojo-borde)">No se encontraron registros para <strong>${esc(t)}</strong>.<br><a href="#/preinscripcion" class="btn btn-primary btn-sm" style="margin-top:.75rem">+ Crear Registro Express</a></div>` :
+    Object.values(grupos).map(g => `<div style="background:#F9FAFB;border:1px solid var(--border-card);border-left:3px solid var(--inacap-negro);border-radius:4px;padding:.7rem .95rem"><div style="font-weight:800">Titular: ${esc(g[0].cliente.nombre)}</div><div style="font-size:.82rem;color:var(--gris-medio)">RUT: ${esc(g[0].cliente.rut)} | Tel: ${esc(g[0].cliente.tel)}</div></div>` + g.map(o => `<div style="border:1px solid var(--border-card);border-radius:6px;padding:.85rem;background:#fff"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem"><span class="kanban-code">${o.etiqueta}</span>${badge(o.estado)}</div><div style="font-weight:700;font-size:.92rem">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} ${esc(o.equipo.modelo)}</div><div style="font-size:.8rem;color:var(--gris-medio);margin-top:.2rem"><strong>Servicios:</strong> ${esc(textoServicios(o))} | <strong>Falla:</strong> ${esc(o.falla)}</div><div style="margin-top:.6rem;text-align:right"><button class="btn ${o.estado === 'Preinscrito' ? 'btn-primary' : 'btn-outline'} btn-sm" data-acc="selRec" data-id="${o.id}">${o.estado === 'Preinscrito' ? 'Recepcionar este Equipo ➔' : 'Ver Ficha'}</button></div></div>`).join('')).join('');
+}
+function opcionesTec(sel) { return tecnicos().map(t => `<option ${t.n === sel ? 'selected' : ''}>${esc(t.n)}</option>`).join(''); }
+function selRec(id) {
+  const o = orden(id); if (!o) return; recSel = o.id; $('#r-cod').style.display = 'inline-block'; $('#r-cod').textContent = o.etiqueta;
+  if (o.estado === 'Preinscrito') {
+    $('#r-ficha').innerHTML = `<div class="form-group"><label class="form-label">Servicios solicitados por el cliente</label><div style="font-weight:700;color:var(--inacap-rojo)">${esc(textoServicios(o))}</div><div class="form-help">El técnico los confirma junto al cliente en taller. El número de serie y el encendido también los registra el técnico.</div></div>
+    <div class="form-group"><label class="form-label required">Técnico que atenderá el equipo</label><select id="r-tec" class="form-control"><option value="">Seleccione un técnico...</option>${opcionesTec('')}</select><div class="form-help">Solo ese técnico verá este equipo en su mesa de taller.</div></div>
+    <div class="form-group"><label class="form-label required">Inspección Visual Previa (Detalles físicos)</label><textarea id="r-insp" class="form-control" placeholder="Detalle marcas físicas preexistentes (ej: bisagra trizada, rayón en tapa...)"></textarea></div>
+    <button class="btn btn-secondary btn-block" style="padding:.85rem" data-acc="recepcionar">Confirmar Recepción y Emitir Ticket ➔</button>`;
+  } else {
+    const filas = [['Estado', badge(o.estado)], ['Servicios', esc(textoServicios(o)) + (o.confirmados ? ' (confirmados por el técnico)' : ' (los confirma el técnico)')], ['Encendido', o.encendido === null ? 'Pendiente: lo verifica el técnico en taller' : textoEnc(o.encendido)], ['Inspección visual previa', esc(o.inspeccion || 'Sin observaciones')], ['N° de serie', esc(o.equipo.serie || 'Aún no registrado por el técnico')], ['Técnico asignado', esc(o.tecnico || 'Sin asignar')], ['Ingreso', esc(o.ingreso)]];
+    $('#r-ficha').innerHTML = `<div style="background:#F9FAFB;border:1px solid var(--border-card);border-left:4px solid var(--gris-medio);border-radius:6px;padding:1.15rem"><h3 style="font-size:.95rem;font-weight:800;margin-bottom:.35rem">Este equipo ya fue recepcionado</h3><p style="font-size:.82rem;color:var(--gris-medio);margin-bottom:.85rem">La recepción solo se realiza una vez, por eso la ficha está en modo lectura.</p><div style="display:grid;grid-template-columns:minmax(120px,170px) 1fr;gap:.45rem .85rem;font-size:.85rem">${filas.map(([k, v]) => `<div style="color:var(--gris-medio);font-weight:700">${k}</div><div>${v}</div>`).join('')}</div>
+    ${o.estado === 'Recepcionado' ? `<div style="margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--border-card)"><label class="form-label">Cambiar el técnico asignado</label><div style="display:flex;gap:.5rem"><select id="r-cambio" class="form-control">${opcionesTec(o.tecnico)}</select><button class="btn btn-outline btn-sm" data-acc="cambiarTec">Cambiar</button></div><div class="form-help">Se puede cambiar hasta que el técnico inicie el trabajo en taller.</div></div>` : ''}</div>`;
+  }
+}
+function recepcionar() {
+  const o = orden(recSel), t = $('#r-tec').value, i = $('#r-insp').value.trim();
+  if (!t) return toast('Seleccione el técnico que atenderá el equipo.', 'warning');
+  if (!i) return toast('Describa la inspección visual del equipo.', 'warning');
+  o.estado = 'Recepcionado'; o.tecnico = t; o.inspeccion = i; guardar();
+  modal(`<div style="text-align:center;border-bottom:2px dashed #E5E7EB;padding-bottom:1.25rem;margin-bottom:1.25rem"><div style="font-weight:900;font-size:1.15rem;color:var(--inacap-rojo);letter-spacing:.05em">CLÍNICA DEL PC INACAP</div><div style="font-size:.76rem;color:var(--gris-medio);text-transform:uppercase">Sede San Pedro de la Paz • Comprobante de Taller</div><div class="kanban-code" style="font-size:1.5rem;margin:.75rem 0;display:inline-block">${o.etiqueta}</div><div style="font-size:.76rem;color:var(--gris-claro)">${ahora()}</div></div>
+  <div style="font-size:.85rem;line-height:1.6"><div><strong>Titular:</strong> ${esc(o.cliente.nombre)}</div><div><strong>Teléfono:</strong> ${esc(o.cliente.tel)}</div><div><strong>Equipo:</strong> ${esc(o.equipo.tipo)} ${esc(o.equipo.marca)}</div><div><strong>Servicios:</strong> ${esc(textoServicios(o))}</div><div><strong>Técnico asignado:</strong> ${esc(t)}</div><div><strong>Inspección:</strong> ${esc(i)}</div></div>
+  <div style="border-top:1px dashed #E5E7EB;margin-top:1.25rem;padding-top:1rem;text-align:center;font-size:.74rem;color:var(--gris-medio)">Presentar este comprobante o cédula de identidad al retirar su equipo.</div>
+  <div style="margin-top:1.5rem;text-align:center"><button class="btn btn-secondary btn-sm" data-acc="cerrarModal">Continuar en Recepción</button></div>`, 440);
+  toast('Equipo recepcionado: ' + o.etiqueta); pintarPend(); buscar(); selRec(o.id);
+}
+
+/* ---------- TALLER ---------- */
+let ordenActiva = null, filtroTxt = '', filtroSrv = '';
+function vistaTaller() {
+  const u = usuario(), t = u.rol === 'tecnico';
+  return `<div class="page-header"><div><div class="step-indicator">Pasos 03 a 05 • Laboratorio Técnico</div><h1 class="page-title">${t ? 'Mi Mesa de Taller' : 'Mesa de Trabajo y Checklists de Taller'}</h1><p class="page-subtitle">${t ? 'Estos equipos te los asignó Recepción. Inicia la atención de uno; los que ya atiendes aparecen abajo, en "Mis equipos atendidos".' : 'Verifica el encendido, toma los síntomas, confirma los servicios con el cliente y completa el checklist.'}</p></div><div><span class="badge" style="background:#F4F4F5;color:#18181B;border:1px solid #E4E4E7;padding:.4rem .8rem;font-weight:700">Privacidad Activa: RUT Enmascarado</span></div></div>
+  <div class="card barra-filtros"><input type="search" id="t-txt" class="form-control" style="flex:1;min-width:220px" placeholder="Buscar por etiqueta, titular o equipo..."><select id="t-srv" class="form-control" style="width:200px"><option value="">Todos los servicios</option>${SERVICIOS.map(s => `<option>${s.n}</option>`).join('')}</select></div>
+  <div id="t-tablero" class="kanban-board" style="${t ? 'grid-template-columns:1fr' : ''}"></div>${t ? '<div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Mis equipos atendidos</h2><span class="badge" id="t-cntmis">0</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Etiqueta</th><th>Equipo</th><th>Servicios</th><th>Estado</th><th>Ingreso</th><th style="text-align:right">Acción</th></tr></thead><tbody id="t-mis"></tbody></table></div></div>' : ''}`;
+}
+function visiblesTaller() {
+  const u = usuario(); return S.ordenes.filter(o => (u.rol !== 'tecnico' || o.tecnico === u.n) && !['Preinscrito'].includes(o.estado) || (u.rol === 'admin'))
+    .filter(o => (u.rol === 'admin' || o.tecnico === u.n)).filter(o => !filtroSrv || o.servicios.includes(filtroSrv)).filter(o => !filtroTxt || norm([o.etiqueta, o.cliente.nombre, o.equipo.marca, o.equipo.modelo, o.equipo.tipo].join(' ')).includes(norm(filtroTxt)));
+}
+function pintarTaller() {
+  const u = usuario(), t = u.rol === 'tecnico', v = visiblesTaller();
+  const col = (titulo, color, lista) => `<div class="kanban-col" style="border-top:3px solid ${color}"><div class="kanban-col-header" style="border-bottom-color:${color}"><div class="kanban-col-title">${titulo}</div><span class="kanban-counter" style="background:${color}">${lista.length}</span></div><div class="kanban-cards">${lista.length ? lista.map(o => `<div class="kanban-card" data-acc="abrirMesa" data-id="${o.id}"><div class="kanban-card-header"><span class="kanban-code">${o.etiqueta}</span><span class="badge ${o.estado === 'En Taller' ? 'badge-taller' : o.estado === 'Pausado' ? 'badge-pausado' : 'badge-recepcionado'}">${esc(textoServicios(o))}</span></div><div class="kanban-card-title">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} ${esc(o.equipo.modelo)}</div><div class="kanban-card-meta"><div>Titular: <strong>${esc(o.cliente.nombre)}</strong> (${maskRut(o.cliente.rut)})</div><div>Cliente reporta: <em>${esc(o.falla.length > 90 ? o.falla.slice(0, 90) + '…' : o.falla)}</em></div>${t ? '' : `<div>Técnico: ${o.tecnico ? esc(o.tecnico) : '<em style="color:var(--inacap-rojo)">Sin asignar</em>'}</div>`}</div><div style="margin-top:.75rem;display:flex;justify-content:space-between;align-items:center"><small style="color:var(--gris-medio);font-size:.74rem">${o.ingreso}</small><span class="btn btn-outline btn-sm" style="padding:.2rem .55rem;font-size:.74rem">${t && o.estado === 'Recepcionado' ? 'Iniciar atención' : 'Abrir Mesa'}</span></div></div>`).join('') : '<div style="text-align:center;color:var(--gris-claro);font-size:.8rem;padding:1.5rem 0">Sin órdenes en esta columna.</div>'}</div></div>`;
+  $('#t-tablero').innerHTML = col(t ? 'Asignados a mí (En Espera)' : 'Recepcionados (En Espera)', '#121214', v.filter(o => o.estado === 'Recepcionado')) + (t ? '' : col('En Mantención / Taller', '#D3122A', v.filter(o => o.estado === 'En Taller')) + col('Pausado / Cambio de Turno', '#6B7280', v.filter(o => o.estado === 'Pausado')));
+  if (t) { const mias = v.filter(o => o.estado !== 'Recepcionado').sort((a, b) => ({ 'En Taller':0, 'Pausado':1 }[a.estado] ?? 2) - ({ 'En Taller':0, 'Pausado':1 }[b.estado] ?? 2) || b.id - a.id); $('#t-cntmis').textContent = mias.length;
+    $('#t-mis').innerHTML = mias.length ? mias.map(o => { const act = ['En Taller', 'Pausado'].includes(o.estado); return `<tr><td><span class="kanban-code">${o.etiqueta}</span></td><td><strong>${esc(o.equipo.tipo)} ${esc(o.equipo.marca)}</strong> <span style="color:var(--gris-medio)">${esc(o.equipo.modelo)}</span></td><td>${esc(textoServicios(o))}</td><td>${badge(o.estado)}</td><td>${o.ingreso}</td><td style="text-align:right"><button class="btn ${act ? 'btn-primary' : 'btn-outline'} btn-sm" data-acc="abrirMesa" data-id="${o.id}">${act ? 'Continuar ➔' : 'Ver ficha'}</button></td></tr>`; }).join('') : '<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--gris-medio)">Aún no has iniciado ningún equipo.</td></tr>'; }
+}
+function iniTaller(q, param) {
+  pintarTaller(); $('#t-txt').oninput = e => { filtroTxt = e.target.value; pintarTaller(); }; $('#t-srv').onchange = e => { filtroSrv = e.target.value; pintarTaller(); };
+  if (param) abrirMesa(param);
+}
+async function abrirMesa(id) {
+  const o = orden(id), u = usuario(); if (!o || (u.rol === 'tecnico' && o.tecnico !== u.n)) return toast('Ese equipo no está asignado a ti.', 'warning');
+  if (u.rol === 'tecnico' && o.estado === 'Recepcionado') { if (!await confirmar(`¿Iniciar la atención del equipo ${o.etiqueta}? Pasará a "En Taller".`, { titulo: 'Iniciar atención', ok: 'Iniciar atención' })) return; o.estado = 'En Taller'; guardar(); pintarTaller(); }
+  else if (u.rol === 'tecnico' && o.estado === 'Pausado') { if (!await confirmar(`El equipo ${o.etiqueta} está pausado. ¿Retomar el trabajo?`, { titulo: 'Retomar equipo', ok: 'Retomar' })) return; o.estado = 'En Taller'; guardar(); pintarTaller(); }
+  pintarMesa(o);
+}
+function pintarMesa(o) {
+  ordenActiva = o.id; const lect = !EDITABLES.includes(o.estado), ad = usuario().rol === 'admin', d = lect ? 'disabled' : '';
+  modal(`<div class="modal-header"><div><span class="kanban-code">${o.etiqueta}</span><h3 class="modal-title" style="margin-top:.35rem">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} ${esc(o.equipo.modelo)}</h3><div style="font-size:.85rem;color:var(--gris-medio)">Titular: ${esc(o.cliente.nombre)} | Tel: ${esc(o.cliente.tel)}</div></div><button class="modal-close" data-acc="cerrarModal">&times;</button></div>
+  <div id="m-prog"></div>${lect ? '<div style="background:#F4F5F7;border:1px solid var(--border-card);border-radius:6px;padding:.6rem .85rem;margin-bottom:1rem;font-size:.82rem;color:var(--gris-medio);font-weight:600">Este equipo ya salió del taller: la ficha está en modo lectura.</div>' : ''}
+  <div style="background:#F9FAFB;border:1px solid var(--border-card);border-radius:6px;padding:1rem;margin-bottom:1.25rem"><div style="font-size:.85rem"><strong>Servicios solicitados por el cliente:</strong> <span style="color:var(--inacap-rojo);font-weight:700">${esc(textoServicios(o))}</span></div><div style="margin-top:.75rem;font-size:.85rem;background:#FFF8F8;border:1px solid var(--inacap-rojo-borde);border-left:4px solid var(--inacap-rojo);border-radius:4px;padding:.6rem .8rem"><strong style="color:var(--inacap-rojo)">Observación del cliente (falla reportada):</strong><div style="margin-top:.2rem">${esc(o.falla)}</div></div><div style="margin-top:.5rem;font-size:.85rem;color:var(--text-secondary)"><strong>Inspección visual previa (recepción):</strong> ${esc(o.inspeccion || 'Sin observaciones previas')}</div></div>
+  <div class="form-group bloque-taller"><label class="form-label">Técnico responsable (asignado por Recepción):</label><div style="font-weight:700">${esc(o.tecnico || 'Sin asignar')}</div>${ad ? `<div style="display:flex;gap:.5rem;margin-top:.5rem"><select id="m-tec" class="form-control" ${d}>${opcionesTec(o.tecnico)}</select><button class="btn btn-secondary btn-sm" data-acc="tecAdmin" ${d}>Cambiar técnico</button></div>` : ''}</div>
+  <div class="form-group bloque-taller"><label class="form-label required">¿El equipo enciende?</label><div class="opciones-encendido"><label><input type="radio" name="enc" value="true" ${o.encendido === true ? 'checked' : ''} ${d} data-acc="enc"> Sí, enciende normalmente</label><label style="color:var(--inacap-rojo)"><input type="radio" name="enc" value="false" ${o.encendido === false ? 'checked' : ''} ${d} data-acc="enc"> No enciende / Falla de energía</label></div><div class="form-help" id="m-enc-h"></div><div id="m-enc-w" style="display:none;background:#FFF5F5;border:1px solid var(--inacap-rojo-borde);border-radius:4px;padding:.65rem .85rem;font-size:.8rem;color:var(--inacap-rojo);margin-top:.5rem"><strong>Cláusula de Protección:</strong> El equipo ingresó sin encender. Informar al titular que el taller no se hace responsable por fallas mayores en placa madre.</div></div>
+  <div class="form-group bloque-taller"><label class="form-label required">Número de Serie (Chasis o BIOS):</label><div style="display:flex;gap:.5rem"><input id="m-serie" class="form-control" value="${esc(o.equipo.serie)}" placeholder="Ej: 5CD1234XYZ" ${d}><button class="btn btn-secondary btn-sm" data-acc="serie" ${d}>Guardar serie</button></div><div class="form-help">Si está borrado por desgaste, revisar en BIOS/UEFI.</div></div>
+  <div class="form-group bloque-taller"><label class="form-label required" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><span>Toma de síntomas</span><span class="estado-paso" id="m-sint-e"></span></label><div class="form-help" style="margin-bottom:.6rem">Marca los síntomas que observas y descríbelos con tus palabras.</div><div class="lista-sintomas">${SINTOMAS.map(s => `<label><input type="checkbox" class="m-sint" value="${esc(s)}" ${o.sintomas.includes(s) ? 'checked' : ''} ${d}>${esc(s)}</label>`).join('')}</div><textarea id="m-sintd" class="form-control" rows="2" placeholder="Detalle de lo observado..." ${d}>${esc(o.sintomasDetalle)}</textarea><div style="margin-top:.5rem"><button class="btn btn-secondary btn-sm" data-acc="sintomas" ${d}>Guardar síntomas</button></div></div>
+  <div class="form-group bloque-taller"><label class="form-label required" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><span>Servicios a realizar (confirmar con el cliente)</span><span class="estado-paso" id="m-serv-e"></span></label><div class="form-help" style="margin-bottom:.6rem">El cliente eligió estos servicios al pre-inscribirse. Confírmalos o ajústalos junto a él. Al confirmar se arma el checklist.</div>${selectorServicios('m-serv', o.servicios)}<div style="margin-top:.6rem"><button class="btn btn-secondary btn-sm" data-acc="confServ" ${d}>Confirmar servicios</button></div></div>
+  <div style="margin-bottom:1.5rem"><h4 style="font-size:.95rem;font-weight:800;margin-bottom:.5rem">Paso 04 • Protocolo de Control (<span id="m-ctipo"></span>) <span style="font-size:.75rem;color:var(--gris-medio);font-weight:500">— si un punto falla, debes explicar por qué</span></h4><div id="m-cbloq" class="aviso-bloqueo" style="display:none">Confirma los servicios con el cliente para habilitar el checklist.</div><div id="m-chk"></div></div>
+  <div class="form-group bloque-taller"><label class="form-label">Sugerencias para el cliente (post verificación técnica)</label><div class="form-help" style="margin-bottom:.5rem">Recomendaciones una vez revisado el equipo. Las verá el docente en la bitácora y las comentas con el cliente al entregar.</div><textarea id="m-sug" class="form-control" rows="3" placeholder="Ej: Se recomienda cambiar el disco por un SSD y ampliar la RAM a 8 GB." ${d}>${esc(o.sugerencias)}</textarea><div style="margin-top:.5rem"><button class="btn btn-secondary btn-sm" data-acc="sug" ${d}>Guardar sugerencias</button></div></div>
+  <div style="background:#F9FAFB;border:1px solid var(--border-card);border-radius:6px;padding:1rem;margin-bottom:1.25rem"><h4 style="font-size:.9rem;font-weight:800;margin-bottom:.2rem">Paso 05 • Bitácora de la Intervención</h4><p style="font-size:.76rem;color:var(--gris-medio);margin-bottom:.75rem">Resumen automático de todo lo que registras en esta ficha.</p><div id="m-bit"></div></div>
+  ${lect ? '' : `<div class="modal-footer" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><button class="btn btn-outline btn-sm" data-acc="pausar">Pausar / Traspasar Turno</button><button class="btn btn-outline btn-sm" data-acc="hallazgo">Reportar hallazgo legal</button><div style="display:flex;gap:.5rem"><button class="btn btn-outline btn-sm" data-acc="cerrarModal">Cerrar</button><button class="btn btn-primary btn-sm" data-acc="listo">Marcar listo para entrega ➔</button></div></div>`}`, 820);
+  actMesa();
+}
+function actMesa() {
+  const o = orden(ordenActiva); if (!o || !$('#m-prog')) return; const lect = !EDITABLES.includes(o.estado), bloq = lect || !o.confirmados;
+  $('#m-prog').innerHTML = progreso(o.estado); $('#m-enc-w').style.display = o.encendido === false ? 'block' : 'none'; $('#m-enc-h').textContent = o.encendido === null ? 'Aún sin verificar.' : `Verificado: ${textoEnc(o.encendido)}.`;
+  const hs = o.sintomas.length || o.sintomasDetalle; $('#m-sint-e').textContent = hs ? 'Registrados' : 'Pendiente'; $('#m-sint-e').className = 'estado-paso ' + (hs ? 'ok' : 'pendiente');
+  $('#m-serv-e').textContent = o.confirmados ? 'Confirmados con el cliente' : 'Por confirmar'; $('#m-serv-e').className = 'estado-paso ' + (o.confirmados ? 'ok' : 'pendiente'); $('#m-cbloq').style.display = o.confirmados ? 'none' : 'block';
+  $('#m-ctipo').textContent = textoServicios(o); const it = Object.entries(o.checklist), rev = it.filter(([, i]) => i.r !== 'PENDIENTE').length, pc = it.length ? Math.round(rev * 100 / it.length) : 0;
+  $('#m-chk').innerHTML = `<div style="font-size:.78rem;color:var(--gris-medio);font-weight:600">${rev} de ${it.length} ítems revisados (${pc}%)</div><div class="barra-avance"><span style="width:${pc}%"></span></div>` + it.map(([c, i]) => `<div class="checklist-item" style="align-items:flex-start;gap:.75rem"><div><strong>${esc(c)}:</strong> ${esc(i.d)}${i.r === 'FALLA' ? `<span class="motivo-falla">Motivo de la falla: ${esc(i.m || 'sin motivo registrado')}</span>` : ''}</div><div class="checklist-actions">${[['OK', 'OK', 'active-ok'], ['FALLA', 'FALLA', 'active-nok'], ['NO_APLICA', 'N/A', 'active-na']].map(([v, t, cl]) => `<button class="btn-chk ${i.r === v ? cl : ''}" ${bloq ? 'disabled' : ''} data-acc="chk" data-c="${esc(c)}" data-r="${v}">${t}</button>`).join('')}</div></div>`).join('');
+  $('#m-bit').innerHTML = bitacora(o);
+}
+function guardarMesa(fn) { const o = orden(ordenActiva); fn(o); guardar(); actMesa(); pintarTaller(); }
+async function chk(c, r) {
+  const o = orden(ordenActiva); let m = '';
+  if (r === 'FALLA') { const t = await pedirTexto('¿Por qué falló este punto?', `${c}: ${o.checklist[c].d}`, { valor: o.checklist[c].m, ok: 'Registrar falla', ph: 'Ej: ventilador trabado, el equipo no arranca tras reinstalar...' }); if (t === null) return; m = t; }
+  guardarMesa(x => { x.checklist[c].r = r; x.checklist[c].m = m; });
+}
+async function marcarListo() {
+  const o = orden(ordenActiva);
+  if (o.estado !== 'En Taller') return toast('El equipo debe estar "En Taller" para marcarlo listo.', 'warning');
+  if (!o.confirmados) return toast('Antes de marcarlo listo, confirma los servicios con el cliente y completa el checklist.', 'warning');
+  const pend = Object.values(o.checklist).filter(i => i.r === 'PENDIENTE').length;
+  if (!Object.keys(o.checklist).length || pend) return toast(`Completa el checklist: faltan ${pend} ítem(s) por revisar.`, 'warning');
+  const av = []; if (!o.equipo.serie) av.push('falta registrar el número de serie'); if (o.encendido === null) av.push('falta verificar si el equipo enciende'); if (!o.sintomas.length && !o.sintomasDetalle) av.push('falta tomar los síntomas');
+  if (av.length && !await confirmar(`Antes de marcarlo listo: ${av.join(', ')}. ¿Marcar como listo de todas formas?`, { titulo: 'Falta información', ok: 'Marcar listo', cancelar: 'Seguir revisando' })) return;
+  o.estado = 'Listo para Entrega'; o.obs.push({ f: ahora(), a: usuario().n, t: '[LISTO PARA ENTREGA]: trabajo técnico finalizado y checklist completo.' }); guardar(); cerrarModal(); pintarTaller();
+  toast('Equipo listo para entrega. Llama al cliente desde "Retiro y Cierre".');
+}
+
+/* ---------- RETIRO Y CIERRE ---------- */
+function vistaEntrega() {
+  return `<div class="page-header"><div><div class="step-indicator">Pasos 06 a 09 • Retiro y Cierre</div><h1 class="page-title">Retiro y Cierre de Fichas</h1><p class="page-subtitle">Llama al cliente, prueba el equipo junto a él (ese es el visto bueno final), registra quién lo retira y cierra la ficha. La encuesta se envía al correo del cliente.</p></div></div>
+  <div class="card"><div class="card-header"><h2 class="card-title">Equipos Listos para Entrega</h2><span class="badge badge-listo" id="e-cnt">0 listos</span></div><div class="table-responsive"><table class="table"><thead><tr><th>N° Orden</th><th>Dispositivo</th><th>Titular</th><th>Servicios</th><th>Llamada al Cliente</th><th style="text-align:right">Acción</th></tr></thead><tbody id="e-listos"></tbody></table></div></div>
+  <div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Fichas Cerradas y Equipos en Custodia</h2></div><div class="table-responsive"><table class="table"><thead><tr><th>N° Orden</th><th>Dispositivo</th><th>Titular</th><th>Cierre</th><th>Encuesta</th><th>Estado</th></tr></thead><tbody id="e-cerr"></tbody></table></div></div>`;
+}
+const misOrdenes = () => { const u = usuario(); return S.ordenes.filter(o => u.rol === 'admin' || o.tecnico === u.n); };
+function pintarEntrega() {
+  const l = misOrdenes().filter(o => o.estado === 'Listo para Entrega'), c = misOrdenes().filter(o => ['Entregado Conforme', 'En Custodia'].includes(o.estado)); $('#e-cnt').textContent = l.length + ' listos';
+  $('#e-listos').innerHTML = l.length ? l.map(o => `<tr><td><span class="kanban-code">${o.etiqueta}</span></td><td><strong>${esc(o.equipo.tipo)} ${esc(o.equipo.marca)}</strong><br><small style="color:var(--gris-medio)">${esc(o.equipo.modelo)}</small></td><td>${esc(o.cliente.nombre)}<br><small>${esc(o.cliente.tel)}</small></td><td><span style="font-weight:700">${esc(textoServicios(o))}</span></td><td>${o.llamada ? '<span class="badge badge-entregado">Contactado</span>' : `<button class="btn btn-outline btn-sm" data-acc="llamada" data-id="${o.id}">Registrar llamada</button>`}</td><td style="text-align:right"><button class="btn btn-secondary btn-sm" data-acc="abrirEntrega" data-id="${o.id}">Entregar y cerrar ➔</button></td></tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--gris-medio)">No hay equipos en espera de entrega.</td></tr>';
+  $('#e-cerr').innerHTML = c.length ? c.map(o => `<tr><td><strong>${o.etiqueta}</strong></td><td>${esc(o.equipo.tipo)} ${esc(o.equipo.marca)}</td><td>${esc(o.cliente.nombre)}</td><td>${o.cierre || '-'}</td><td style="font-size:.82rem">${o.estado === 'Entregado Conforme' ? esc(estadoEncuesta(o)) : '—'}</td><td>${badge(o.estado)}</td></tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--gris-claro)">No hay fichas cerradas en el historial.</td></tr>';
+}
+function iniEntrega(q) { pintarEntrega(); const o = orden(q.get('orden')); if (o && o.estado === 'Listo para Entrega') abrirEntrega(o.id); }
+function abrirEntrega(id) {
+  const o = orden(id); ordenActiva = id;
+  modal(`<div class="modal-header"><div><span class="kanban-code">${o.etiqueta}</span><h3 class="modal-title" style="margin-top:.35rem">Entrega y Cierre de la Ficha</h3><div style="font-size:.85rem;color:var(--gris-medio)">Titular: ${esc(o.cliente.nombre)} | ${esc(o.equipo.tipo)} ${esc(o.equipo.marca)}</div></div><button class="modal-close" data-acc="cerrarModal">&times;</button></div>${progreso(o.estado)}
+  ${o.sugerencias ? `<div style="background:#F9FAFB;border:1px solid var(--border-card);border-left:4px solid var(--inacap-negro);border-radius:6px;padding:1rem;margin-bottom:1.25rem"><h4 style="font-size:.9rem;font-weight:800;margin-bottom:.3rem">Sugerencias para el cliente</h4><div style="font-size:.86rem;line-height:1.5;color:var(--text-secondary)">${esc(o.sugerencias)}</div><div style="font-size:.76rem;color:var(--gris-medio);margin-top:.4rem">Coméntalas con el cliente al entregar el equipo.</div></div>` : ''}
+  <div style="background:#F9FAFB;border:1px solid var(--border-card);border-left:4px solid var(--inacap-negro);border-radius:6px;padding:1.15rem;margin-bottom:1.25rem"><h4 style="font-size:.92rem;font-weight:800;margin-bottom:.35rem">Pasos 06 y 08 • Visto bueno: prueba junto al cliente</h4><p style="font-size:.84rem;color:var(--text-secondary);margin-bottom:.75rem">Enciende el equipo frente a quien lo retira y comprueba que el problema reportado quedó resuelto. Esta prueba conjunta es el visto bueno del equipo.</p><label style="display:flex;align-items:center;gap:.5rem;font-size:.84rem;font-weight:600;cursor:pointer"><input type="checkbox" id="e-prueba" style="accent-color:var(--inacap-rojo)"> Certifico que probé el equipo junto al cliente y lo da por bueno (visto bueno final).</label></div>
+  <div style="background:#F9FAFB;border:1px solid var(--border-card);border-radius:6px;padding:1.15rem;margin-bottom:1.25rem"><label style="display:flex;align-items:center;gap:.5rem;font-size:.84rem;font-weight:700;cursor:pointer"><input type="checkbox" id="e-terc" style="accent-color:var(--inacap-rojo)" data-acc="terc"> ¿El equipo lo retira una tercera persona autorizada?</label><div id="e-tf" style="display:none;margin-top:.75rem" class="grid-2"><div class="form-group"><label class="form-label required">Nombre Completo del Tercero</label><input id="e-tn" class="form-control" placeholder="Ej: Juan Pérez Soto"></div><div class="form-group"><label class="form-label required">RUT del Tercero</label><input id="e-tr" class="form-control" placeholder="11.222.333-4"></div></div></div>
+  <div style="background:#fff;border:1px solid var(--border-card);border-radius:6px;padding:1.15rem;margin-bottom:1.25rem"><h4 style="font-size:.92rem;font-weight:800;margin-bottom:.35rem">Paso 09 • Encuesta de satisfacción</h4><p style="font-size:.84rem;color:var(--text-secondary);line-height:1.5;${o.cliente.email ? '' : 'color:var(--inacap-rojo)'}">${o.cliente.email ? `Al cerrar la ficha, la encuesta se envía al correo del cliente (${esc(o.cliente.email)}). Se envía una sola por cliente.` : 'Este cliente no tiene correo registrado: no se podrá enviar la encuesta.'}</p></div>
+  <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:.5rem"><button class="btn btn-outline btn-sm" data-acc="cerrarModal">Cancelar</button><button class="btn btn-primary btn-sm" data-acc="cerrarFicha">Entregar equipo y cerrar ficha ➔</button></div>`, 660);
+}
+async function cerrarFicha() {
+  const o = orden(ordenActiva); if (!$('#e-prueba').checked) return toast('Debes certificar la prueba de funcionamiento junto al cliente.', 'warning');
+  const t = $('#e-terc').checked, tn = $('#e-tn').value.trim(), tr = $('#e-tr').value.trim();
+  if (t && (!tn || !validRut(tr))) return toast('Si retira un tercero, indica su nombre y un RUT válido.', 'warning');
+  if (!await confirmar('Se cerrará la ficha como "Entregado Conforme" y se enviará la encuesta al correo del cliente. Esta acción no se puede deshacer desde la pantalla.', { titulo: 'Cerrar la ficha', ok: 'Entregar y cerrar' })) return;
+  o.retiro = { tercero: t, nombre: t ? tn : '', rut: t ? formatRut(tr) : '' }; o.estado = 'Entregado Conforme'; o.prueba = o.cierre = ahora();
+  const r = gestionarEncuesta(o); guardar(); cerrarModal(); pintarEntrega();
+  modal(`<div style="text-align:center"><div style="width:56px;height:56px;border-radius:50%;background:var(--inacap-negro);color:#fff;font-size:1.7rem;display:flex;align-items:center;justify-content:center;margin:.25rem auto .9rem">&#10003;</div><h3 class="modal-title" style="margin-bottom:.5rem">Ficha cerrada</h3><p style="font-size:.9rem;color:var(--gris-medio)">Equipo ${o.etiqueta} entregado.</p><p style="font-size:.9rem;line-height:1.5;color:var(--text-secondary)">${esc(r.mensaje)}</p></div>
+  ${r.correo ? `<div style="font-size:.8rem;font-weight:700;color:var(--gris-medio);margin-top:1rem">Correo enviado al cliente (simulado):</div><div class="correo"><strong>Para:</strong> ${esc(r.correo.para)}\n<strong>Asunto:</strong> ${esc(r.correo.asunto)}\n\n${esc(r.correo.cuerpo)}</div><div style="text-align:center;margin-top:.75rem"><a class="btn btn-outline btn-sm" href="#/encuesta/${r.correo.token}">Abrir la encuesta (como la vería el cliente)</a></div>` : ''}
+  <div class="modal-footer" style="text-align:center"><button class="btn btn-primary btn-sm" data-acc="cerrarModal">Entendido</button></div>`, 520);
+}
+function gestionarEncuesta(o) {
+  const c = o.cliente, e = S.encuestas[c.rut];
+  if (e && e.estado === 'Enviada') return { mensaje: 'Este cliente ya recibió su encuesta: no se envía otra.' };
+  const otros = S.ordenes.filter(x => x.cliente.rut === c.rut && x.id !== o.id && EN_PROCESO.includes(x.estado)).length;
+  if (otros) return { mensaje: `El cliente tiene ${otros} equipo(s) más en proceso: la encuesta se enviará al cerrar el último.` };
+  const token = e ? e.token : Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+  if (!c.email) { S.encuestas[c.rut] = { token, estado: 'Sin correo' }; return { mensaje: 'El cliente no tiene correo registrado: no se pudo enviar la encuesta.' }; }
+  S.encuestas[c.rut] = { token, estado: 'Enviada' };
+  const enlace = location.href.split('#')[0] + '#/encuesta/' + token;
+  return { mensaje: `Encuesta enviada al correo ${maskCorreo(c.email)}.`, correo: { token, para: c.email, asunto: 'Clínica del PC INACAP: cuéntanos cómo te fue', cuerpo: `Hola ${c.nombre.split(' ')[0]},\n\nGracias por confiar en la Clínica del PC de INACAP, Sede San Pedro de la Paz. Tu equipo ya fue entregado y nos gustaría conocer tu opinión.\n\nResponde esta breve encuesta (toma menos de un minuto):\n${enlace}\n\nEl enlace es personal y solo se puede usar una vez.\n\nEquipo Clínica del PC INACAP` } };
+}
+
+/* ---------- ENCUESTA DEL CLIENTE (página pública) ---------- */
+let notaEnc = 0;
+function vistaEncuesta(token) {
+  const par = Object.entries(S.encuestas).find(([, e]) => e.token === token); const wrap = c => `<div style="max-width:560px;margin:0 auto;padding:2rem 1rem"><div style="text-align:center;margin-bottom:1.5rem"><span class="brand-badge" style="font-size:1rem">INACAP</span><h1 style="font-size:1.35rem;font-weight:800;margin-top:.6rem">Clínica del PC</h1><div style="font-size:.82rem;color:var(--gris-medio)">Sede San Pedro de la Paz</div></div><div class="card" style="text-align:center">${c}</div><p style="text-align:center;margin-top:1rem"><a href="#/login" style="font-size:.8rem;color:var(--gris-medio)">← Volver a la demostración</a></p></div>`;
+  if (!par) return wrap('<h2 style="font-size:1.2rem;font-weight:800">Enlace no válido</h2><p style="color:var(--text-secondary)">No encontramos esta encuesta.</p>');
+  const [rut, e] = par; if (e.respondida) return wrap('<h2 style="font-size:1.2rem;font-weight:800">¡Gracias!</h2><p style="color:var(--text-secondary)">Ya recibimos tu opinión. No necesitas responder otra vez.</p>');
+  const o = S.ordenes.find(x => x.cliente.rut === rut), equipos = S.ordenes.filter(x => x.cliente.rut === rut && x.estado === 'Entregado Conforme').map(x => `${x.equipo.tipo} ${x.equipo.marca} ${x.equipo.modelo}`); notaEnc = 0;
+  return wrap(`<h2 style="font-size:1.2rem;font-weight:800;margin-bottom:.35rem">Hola ${esc(o.cliente.nombre.split(' ')[0])}, ¿cómo te fue?</h2><p style="color:var(--text-secondary);font-size:.9rem">Cuéntanos qué te pareció la atención de nuestros estudiantes.</p><p style="font-size:.85rem;color:var(--gris-medio)">Equipo(s): ${esc(equipos.join(', '))}</p>
+  <div class="estrellas">${[1, 2, 3, 4, 5].map(n => `<button class="estrella" data-acc="estrella" data-n="${n}" aria-label="${n} de 5">&#9733;</button>`).join('')}</div><div id="enc-et" style="font-size:.85rem;color:var(--gris-medio);font-weight:600;min-height:1.3rem">Toca una estrella para calificar</div>
+  <div class="form-group" style="text-align:left;margin-top:1rem"><label class="form-label">Comentarios (opcional)</label><textarea id="enc-com" class="form-control" rows="3" placeholder="¿Qué podríamos mejorar?"></textarea></div><button class="btn btn-primary btn-block" style="padding:.8rem" data-acc="encEnviar" data-t="${esc(token)}">Enviar encuesta</button>`);
+}
+
+/* ---------- ESTUDIANTES ---------- */
+let estSel = null, estFiltro = '';
+function vistaEstudiantes() {
+  return `<div class="page-header"><div><div class="step-indicator">Supervisión Docente</div><h1 class="page-title">Equipos por Estudiante</h1><p class="page-subtitle">Revisa qué equipos atendió cada estudiante técnico, en qué estado quedaron y la bitácora de cada intervención.</p></div></div>
+  <div class="layout-est"><div class="card"><div class="card-header"><h2 class="card-title">Estudiantes</h2><span class="badge" id="s-cnt">0</span></div><input type="search" id="s-bus" class="form-control" placeholder="Buscar estudiante..." style="margin-bottom:.85rem"><div id="s-lista"></div></div>
+  <div class="card"><div class="card-header"><h2 class="card-title" id="s-tit">Selecciona un estudiante</h2><select id="s-fil" class="form-control" style="width:200px"><option value="">Todos los estados</option><option value="curso">En curso</option><option value="term">Terminados</option></select></div><div class="table-responsive"><table class="table"><thead><tr><th>Etiqueta</th><th>Equipo</th><th>Servicios</th><th>Estado</th><th>Fallas</th><th>Ingreso</th><th style="text-align:right">Detalle</th></tr></thead><tbody id="s-tb"></tbody></table></div></div></div>`;
+}
+function grupos() { const m = {}; S.ordenes.filter(o => o.tecnico).forEach(o => (m[o.tecnico] = m[o.tecnico] || []).push(o)); return Object.entries(m).map(([n, l]) => ({ n, l })).sort((a, b) => b.l.length - a.l.length || a.n.localeCompare(b.n)); }
+function pintarEst() {
+  const t = norm($('#s-bus').value), todos = grupos(), vis = todos.filter(g => norm(g.n).includes(t)); $('#s-cnt').textContent = todos.length;
+  if (!estSel || !todos.some(g => g.n === estSel)) estSel = vis[0]?.n || null;
+  $('#s-lista').innerHTML = vis.map(g => { const c = g.l.filter(o => EDITABLES.includes(o.estado)).length; return `<button class="item-estudiante ${g.n === estSel ? 'activo' : ''}" data-acc="selEst" data-n="${esc(g.n)}"><strong>${esc(g.n)}</strong><small>${g.l.length} equipo(s) • ${c} en curso • ${g.l.length - c} terminado(s)</small></button>`; }).join('') || '<div style="color:var(--gris-medio);font-size:.85rem;text-align:center;padding:1rem">Sin estudiantes.</div>';
+  const g = todos.find(x => x.n === estSel); $('#s-tit').textContent = g ? `Equipos de ${g.n}` : 'Selecciona un estudiante';
+  const l = g ? g.l.filter(o => !estFiltro || (estFiltro === 'curso' ? EDITABLES.includes(o.estado) : !EDITABLES.includes(o.estado))) : [];
+  $('#s-tb').innerHTML = l.length ? l.map(o => { const f = Object.values(o.checklist).filter(i => i.r === 'FALLA').length; return `<tr><td><span class="kanban-code">${o.etiqueta}</span></td><td><strong>${esc(o.equipo.tipo)} ${esc(o.equipo.marca)}</strong> <span style="color:var(--gris-medio)">${esc(o.equipo.modelo)}</span></td><td>${esc(textoServicios(o))}</td><td>${badge(o.estado)}${o.obs.some(x => x.t.startsWith('[HALLAZGO')) ? '<br><span class="badge badge-custodia">Hallazgo legal</span>' : ''}</td><td>${f ? `<span style="color:var(--inacap-rojo);font-weight:700">${f}</span>` : '0'}</td><td>${o.ingreso}</td><td style="text-align:right"><button class="btn btn-outline btn-sm" data-acc="detalleEst" data-id="${o.id}">Ver bitácora</button></td></tr>`; }).join('') : '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--gris-medio)">No hay equipos para mostrar.</td></tr>';
+}
+function iniEstudiantes(q) { estFiltro = ''; $('#s-bus').oninput = pintarEst; $('#s-fil').onchange = e => { estFiltro = e.target.value; pintarEst(); }; const o = orden(q.get('orden')); if (o && o.tecnico) estSel = o.tecnico; pintarEst(); if (o) detalleEst(o.id); }
+function detalleEst(id) {
+  const o = orden(id), e = S.encuestas[o.cliente.rut];
+  modal(`<div class="modal-header"><div><span class="kanban-code">${o.etiqueta}</span><h3 class="modal-title" style="margin-top:.35rem">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} ${esc(o.equipo.modelo)}</h3><div style="font-size:.85rem;color:var(--gris-medio)">Titular: ${esc(o.cliente.nombre)}</div></div><button class="modal-close" data-acc="cerrarModal">&times;</button></div>${progreso(o.estado)}
+  <div style="background:#F9FAFB;border:1px solid var(--border-card);border-radius:6px;padding:1rem;margin-bottom:1rem"><h4 style="font-size:.9rem;font-weight:800;margin-bottom:.2rem">Bitácora de la intervención</h4><p style="font-size:.76rem;color:var(--gris-medio);margin-bottom:.75rem">Resumen de lo que registró el estudiante.</p>${bitacora(o)}</div>
+  ${Object.keys(o.checklist).length ? `<h4 style="font-size:.9rem;font-weight:800;margin-bottom:.5rem">Checklist</h4>${Object.entries(o.checklist).map(([c, i]) => `<div style="display:flex;justify-content:space-between;gap:.75rem;border-bottom:1px solid #F3F4F6;padding:.35rem 0;font-size:.84rem"><span><strong>${esc(c)}:</strong> ${esc(i.d)}${i.r === 'FALLA' ? `<br><small style="color:var(--inacap-rojo)">Motivo: ${esc(i.m || 'Sin motivo registrado')}</small>` : ''}</span><span class="badge ${i.r === 'OK' ? 'badge-listo' : i.r === 'FALLA' ? 'badge-taller' : 'badge-custodia'}">${i.r === 'NO_APLICA' ? 'N/A' : i.r}</span></div>`).join('')}` : ''}
+  ${e && e.respondida ? `<div style="background:#F9FAFB;border:1px solid var(--border-card);border-radius:6px;padding:.85rem;margin-top:.75rem;font-size:.85rem"><strong>Encuesta del titular:</strong> <span style="color:var(--inacap-rojo);font-weight:800">${'★'.repeat(e.nota)}</span> (${e.nota}/5)${e.comentario ? `<br><span style="color:var(--text-secondary)">${esc(e.comentario)}</span>` : ''}</div>` : ''}
+  <div class="modal-footer" style="text-align:right"><button class="btn btn-outline btn-sm" data-acc="cerrarModal">Cerrar</button></div>`, 720);
+}
+
+/* ---------- MÉTRICAS ---------- */
+function vistaMetricas() {
+  const n = e => S.ordenes.filter(o => o.estado === e).length, notas = Object.values(S.encuestas).filter(e => e.respondida).map(e => e.nota), prom = notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1) : '—';
+  const srv = SERVICIOS.map(s => [s.n, S.ordenes.filter(o => o.servicios.includes(s.n)).length]), max = Math.max(1, ...srv.map(x => x[1]));
+  return `<div class="page-header"><div><div class="step-indicator">Supervisión • Reportería</div><h1 class="page-title">Reportes y Métricas</h1><p class="page-subtitle">Estado de los equipos, servicios atendidos y satisfacción de los clientes.</p></div></div>
+  <div class="grid-4"><div class="stat-card"><div class="stat-val">${S.ordenes.length}</div><div class="stat-label">Equipos totales</div></div><div class="stat-card"><div class="stat-val">${n('Entregado Conforme')}</div><div class="stat-label">Entregados conformes</div></div><div class="stat-card"><div class="stat-val">${prom}</div><div class="stat-label">Satisfacción promedio (de 5)</div></div><div class="stat-card"><div class="stat-val">${Object.keys(S.encuestas).length}</div><div class="stat-label">Encuestas enviadas</div></div></div>
+  <div class="grid-2" style="margin-top:1.5rem"><div class="card"><div class="card-header"><h2 class="card-title">Equipos por estado</h2></div>${['Preinscrito', 'Recepcionado', 'En Taller', 'Pausado', 'Listo para Entrega', 'Entregado Conforme', 'En Custodia'].map(e => `<div style="display:flex;justify-content:space-between;align-items:center;padding:.45rem 0;border-bottom:1px solid #F3F4F6">${badge(e)}<strong>${n(e)}</strong></div>`).join('')}</div>
+  <div class="card"><div class="card-header"><h2 class="card-title">Servicios atendidos</h2></div>${srv.map(([s, c]) => `<div style="margin-bottom:1rem"><div style="display:flex;justify-content:space-between;font-size:.88rem;font-weight:600"><span>${s}</span><span>${c}</span></div><div class="barra-avance"><span style="width:${Math.round(c * 100 / max)}%"></span></div></div>`).join('')}<p style="font-size:.78rem;color:var(--gris-medio)">Un equipo con varios servicios cuenta una vez en cada uno.</p></div></div>`;
+}
+
+/* ---------- ADMINISTRACIÓN (carga masiva por CSV) ---------- */
+function vistaAdmin() {
+  return `<div class="page-header"><div><div class="step-indicator">Administración • Carga masiva por CSV</div><h1 class="page-title">Administración del Sistema</h1><p class="page-subtitle">Crea docentes y técnicos, y define los checklists de cada servicio, subiendo un archivo CSV. Siempre verás una vista previa antes de guardar.</p></div></div>
+  <div class="card"><div class="card-header"><h2 class="card-title">Cargar usuarios desde CSV</h2><button class="btn btn-outline btn-sm" data-acc="plantUsu">Descargar plantilla CSV</button></div><p style="font-size:.82rem;color:var(--gris-medio);line-height:1.5;margin:.5rem 0 1rem">Columnas: <code>nombre_usuario</code> <code>nombre_completo</code> <code>correo</code> <code>rol</code>. El rol puede ser <code>docente</code> o <code>tecnico</code>. Los usuarios que ya existen se omiten.</p><input type="file" id="a-usu" accept=".csv,text/csv"><div id="a-usu-r"></div></div>
+  <div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Cargar checklists desde CSV</h2><button class="btn btn-outline btn-sm" data-acc="plantChk">Descargar plantilla CSV</button></div><p style="font-size:.82rem;color:var(--gris-medio);line-height:1.5;margin:.5rem 0 1rem">Columnas: <code>tipo_servicio</code> <code>codigo</code> <code>descripcion</code>. La lista de cada servicio incluido en el archivo reemplaza a la anterior y se usa en los <strong>equipos nuevos</strong>.</p><input type="file" id="a-chk" accept=".csv,text/csv"><div id="a-chk-r"></div></div>
+  <div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Usuarios registrados</h2><span class="badge">${S.usuarios.length}</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead><tbody>${S.usuarios.map(u => `<tr><td><span class="kanban-code">${esc(u.u)}</span></td><td>${esc(u.n)}</td><td>${esc(u.correo || '—')}</td><td>${esc(ROLES[u.rol])}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function parseCSV(txt) {
+  txt = txt.replace(/^﻿/, ''); const sep = [',', ';', '\t'].map(s => [s, (txt.split(/\r?\n/)[0].split(s).length)]).sort((a, b) => b[1] - a[1])[0][0], filas = [];
+  txt.split(/\r?\n/).forEach(l => { if (!l.trim()) return; const c = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === sep && !q) { c.push(cur.trim()); cur = ''; } else cur += ch; } c.push(cur.trim()); filas.push(c); });
+  return filas;
+}
+const ALIAS = { usuario:'nombre_usuario', nombre:'nombre_completo', email:'correo', servicio:'tipo_servicio', tipo:'tipo_servicio', item:'codigo', tarea:'descripcion' };
+function leerCSV(txt, req) {
+  const f = parseCSV(txt); if (f.length < 2) return { error: 'El archivo no tiene filas de datos.' };
+  const cab = f[0].map(c => { const n = norm(c).replace(/\s+/g, '_'); return ALIAS[n] || n; }), falt = req.filter(c => !cab.includes(c)); if (falt.length) return { error: 'Faltan columnas obligatorias: ' + falt.join(', ') + '.' };
+  return { filas: f.slice(1).map((v, i) => ({ _f: i + 2, ...Object.fromEntries(cab.map((c, j) => [c, v[j] || ''])) })) };
+}
+let csvPend = null;
+function iniAdmin() {
+  $('#a-usu').onchange = async e => { const r = leerCSV(await e.target.files[0].text(), ['nombre_usuario', 'nombre_completo', 'rol']); if (r.error) return $('#a-usu-r').innerHTML = `<p style="color:var(--inacap-rojo);font-weight:700;margin-top:1rem">${r.error}</p>`;
+    const ex = new Set(S.usuarios.map(u => u.u)), vistos = new Set(), res = r.filas.map(f => { const rol = { docente:'docente', profesor:'docente', tecnico:'tecnico', alumno:'tecnico' }[norm(f.rol)]; let est = 'nuevo', mot = 'Se creará'; if (!/^[A-Za-z0-9._-]{3,50}$/.test(f.nombre_usuario)) { est = 'error'; mot = 'Usuario inválido (3 a 50 caracteres: letras, números, . _ -)'; } else if (!f.nombre_completo) { est = 'error'; mot = 'Falta el nombre completo'; } else if (!rol) { est = 'error'; mot = 'Rol inválido (use docente o tecnico)'; } else if (vistos.has(f.nombre_usuario)) { est = 'error'; mot = 'Usuario repetido dentro del archivo'; } else if (ex.has(f.nombre_usuario)) { est = 'omitido'; mot = 'Ya existe en el sistema'; } vistos.add(f.nombre_usuario); return { ...f, rol, est, mot }; });
+    csvPend = { tipo: 'usu', res }; resumenCSV('a-usu-r', res, ['nombre_usuario', 'nombre_completo', 'rol']); };
+  $('#a-chk').onchange = async e => { const r = leerCSV(await e.target.files[0].text(), ['tipo_servicio', 'codigo', 'descripcion']); if (r.error) return $('#a-chk-r').innerHTML = `<p style="color:var(--inacap-rojo);font-weight:700;margin-top:1rem">${r.error}</p>`;
+    const vistos = new Set(), res = r.filas.map(f => { const s = SERVICIOS.find(x => norm(x.n) === norm(f.tipo_servicio)); let est = 'nuevo', mot = 'Se cargará'; if (!s) { est = 'error'; mot = 'Tipo de servicio inválido'; } else if (!f.codigo || f.codigo.length > 20) { est = 'error'; mot = 'Código vacío o muy largo'; } else if (!f.descripcion) { est = 'error'; mot = 'Falta la descripción'; } else if (vistos.has(s.n + f.codigo)) { est = 'error'; mot = 'Código repetido para este servicio'; } if (s) vistos.add(s.n + f.codigo); return { ...f, servicio: s?.n, est, mot }; });
+    csvPend = { tipo: 'chk', res }; resumenCSV('a-chk-r', res, ['tipo_servicio', 'codigo', 'descripcion']); };
+}
+function resumenCSV(dest, res, cols) {
+  const c = k => res.filter(r => r.est === k).length;
+  $(`#${dest}`).innerHTML = `<div style="display:flex;gap:.75rem;flex-wrap:wrap;margin:1rem 0"><span class="badge badge-listo">${c('nuevo')} por cargar</span><span class="badge badge-pausado">${c('omitido')} por omitir</span><span class="badge badge-taller">${c('error')} con error</span></div><p style="font-size:.8rem;color:var(--gris-medio)">Vista previa: todavía no se guardó nada.</p><div class="table-responsive" style="max-height:260px;overflow:auto"><table class="table"><thead><tr><th>Fila</th>${cols.map(x => `<th>${x}</th>`).join('')}<th>Resultado</th></tr></thead><tbody>${res.map(r => `<tr><td>${r._f}</td>${cols.map(x => `<td>${esc(r[x])}</td>`).join('')}<td><strong style="font-size:.78rem;color:${r.est === 'nuevo' ? '#166534' : r.est === 'omitido' ? '#92400E' : '#B4101F'}">${r.est.toUpperCase()}</strong><br><small>${esc(r.mot)}</small></td></tr>`).join('')}</tbody></table></div>${c('nuevo') ? `<button class="btn btn-primary btn-sm" style="margin-top:1rem" data-acc="confCSV">Confirmar carga de ${c('nuevo')} fila(s)</button>` : ''}`;
+}
+function confirmarCSV() {
+  const { tipo, res } = csvPend, ok = res.filter(r => r.est === 'nuevo');
+  if (tipo === 'usu') ok.forEach(r => S.usuarios.push({ u: r.nombre_usuario, n: r.nombre_completo, rol: r.rol, correo: r.correo })); else { SERVICIOS.map(s => s.n).filter(s => ok.some(r => r.servicio === s)).forEach(s => { S.plantillas[s] = ok.filter(r => r.servicio === s).map(r => [r.codigo, r.descripcion]); }); }
+  guardar(); toast(tipo === 'usu' ? `${ok.length} usuario(s) creado(s).` : 'Checklists cargados: se usarán en los equipos nuevos.'); csvPend = null; render();
+}
+function descargar(nombre, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' })); a.download = nombre; a.click(); URL.revokeObjectURL(a.href); }
+
+/* ---------- acciones (clics) ---------- */
+const ACC = {
+  entrar: d => { S.sesion = d.u; guardar(); ir(INICIO[usuario().rol]); }, salir: () => { S.sesion = null; guardar(); ir('login'); },
+  reset: async () => { if (await confirmar('Se borrarán los cambios hechos en esta demostración y se cargarán los datos de ejemplo.', { titulo: 'Restablecer demostración', ok: 'Restablecer' })) { localStorage.removeItem(CLAVE); semilla(); guardar(); toast('Demostración restablecida.'); ir('login'); } },
+  cerrarModal: () => cerrarModal(), preEnviar: d => preEnviar(d.ex === '1'), otroEquipo: () => render(),
+  marcarServ: (d, e) => e.target.closest('.servicio-opcion').classList.toggle('marcado', e.target.checked),
+  pend: d => { $('#r-q').value = d.rut; buscar(); }, selRec: d => selRec(d.id), recepcionar: () => recepcionar(),
+  cambiarTec: () => { const o = orden(recSel); o.tecnico = $('#r-cambio').value; guardar(); toast('Equipo asignado a ' + o.tecnico + '.'); selRec(o.id); buscar(); },
+  abrirMesa: d => abrirMesa(d.id), tecAdmin: () => guardarMesa(o => { o.tecnico = $('#m-tec').value; toast('Técnico asignado: ' + o.tecnico); }),
+  enc: (d, e) => { guardarMesa(o => { o.encendido = e.target.value === 'true'; }); toast(orden(ordenActiva).encendido ? 'Encendido verificado: el equipo enciende.' : 'Registrado: el equipo no enciende.', orden(ordenActiva).encendido ? 'success' : 'warning'); },
+  serie: () => { const v = $('#m-serie').value.trim(); if (!v) return toast('Escriba el número de serie del equipo.', 'warning'); guardarMesa(o => { o.equipo.serie = v; }); toast('Número de serie guardado: ' + v); },
+  sintomas: () => { const m = $$('.m-sint:checked').map(c => c.value), t = $('#m-sintd').value.trim(); if (!m.length && !t) return toast('Marca al menos un síntoma o descríbelo con tus palabras.', 'warning'); guardarMesa(o => { o.sintomas = m; o.sintomasDetalle = t; }); toast('Síntomas registrados.'); },
+  confServ: () => { const s = leerServicios('m-serv'); if (!s.length) return toast('Marca al menos un servicio.', 'warning'); guardarMesa(o => { o.servicios = SERVICIOS.map(x => x.n).filter(x => s.includes(x)); o.confirmados = true; sincronizar(o); }); toast('Servicios confirmados con el cliente. Checklist habilitado.'); },
+  chk: d => chk(d.c, d.r), sug: () => { guardarMesa(o => { o.sugerencias = $('#m-sug').value.trim(); }); toast('Sugerencias guardadas.'); }, listo: () => marcarListo(),
+  pausar: async () => { const m = await pedirTexto('Pausar / traspasar turno', 'Indica el motivo de la pausa o el cambio de turno. Quedará en la bitácora.', { ok: 'Pausar equipo', ph: 'Motivo de la pausa...' }); if (m === null) return; guardarMesa(o => { o.obs.push({ f: ahora(), a: usuario().n, t: '[PAUSA / TRASPASO]: ' + m }); o.estado = 'Pausado'; }); cerrarModal(); toast('Orden pausada. La encuentras en "Mis equipos atendidos".', 'warning'); pintarTaller(); },
+  hallazgo: async () => { const m = await pedirTexto('Reportar hallazgo legal', 'Describe en general lo que observaste SIN copiar ni compartir el contenido. La orden se pausa y el docente será alertado.', { ok: 'Reportar al docente', ph: 'Descripción general del hallazgo...' }); if (m === null) return; const o = orden(ordenActiva); o.obs.push({ f: ahora(), a: usuario().n, t: '[HALLAZGO LEGAL] ' + m }); o.estado = 'Pausado'; guardar(); cerrarModal(); toast('Hallazgo reportado. La orden quedó pausada y el docente fue alertado.', 'warning'); pintarTaller(); },
+  llamada: async d => { const o = orden(d.id); if (await confirmar(`¿Ya llamaste al número ${o.cliente.tel} para coordinar el retiro?`, { titulo: 'Registrar llamada', ok: 'Sí, registrar' })) { o.llamada = true; guardar(); toast('Llamada registrada.'); pintarEntrega(); } },
+  abrirEntrega: d => abrirEntrega(d.id), terc: (d, e) => { $('#e-tf').style.display = e.target.checked ? 'grid' : 'none'; }, cerrarFicha: () => cerrarFicha(),
+  estrella: d => { notaEnc = Number(d.n); $$('.estrella').forEach(b => b.classList.toggle('activa', Number(b.dataset.n) <= notaEnc)); $('#enc-et').textContent = `${notaEnc} de 5 — ${['', 'Muy insatisfecho', 'Regular', 'Bueno', 'Muy bueno', 'Excelente'][notaEnc]}`; },
+  encEnviar: d => { if (!notaEnc) return toast('Elige una calificación de 1 a 5 estrellas.', 'warning'); const e = Object.values(S.encuestas).find(x => x.token === d.t); e.nota = notaEnc; e.comentario = $('#enc-com').value.trim(); e.respondida = ahora(); guardar(); $('#app').innerHTML = vistaEncuesta(d.t); },
+  selEst: d => { estSel = d.n; pintarEst(); }, detalleEst: d => detalleEst(d.id),
+  plantUsu: () => descargar('plantilla_usuarios.csv', 'nombre_usuario;nombre_completo;correo;rol\nmgonzalez;Marta González Rojas;mgonzalez@inacap.cl;docente\njperez;Juan Pérez Soto;jperez@alumnos.inacap.cl;tecnico\n'),
+  plantChk: () => descargar('plantilla_checklists.csv', 'tipo_servicio;codigo;descripcion\n' + SERVICIOS.flatMap(s => (S.plantillas[s.n] || CATALOGO[s.n]).map(([c, d]) => `${s.n};${c};${d}`)).join('\n') + '\n'), confCSV: () => confirmarCSV()
+};
+document.addEventListener('click', e => { const a = e.target.closest('[data-acc]'); if (!a || a.matches('input[type=radio],input[type=checkbox]')) return; ACC[a.dataset.acc]?.(a.dataset, e); });
+document.addEventListener('change', e => { const a = e.target.closest('input[type=radio][data-acc],input[type=checkbox][data-acc]'); if (a) ACC[a.dataset.acc]?.(a.dataset, e); });
+
+cargar(); if (!location.hash) location.hash = S.sesion ? '#/' + INICIO[usuario().rol] : '#/login'; render();
+</script>
+</body>
+</html>
