@@ -99,7 +99,7 @@ window.ClinicaAPI = {
     }
   },
 
-  // Crea una nueva orden (Preinscripción o Recepción en Mesón)
+  // Crea una nueva orden (Preinscripción o Recepción)
   async crearOrden(datosOrden) {
     try {
       const respuesta = await fetch(`${this.baseUrl}/ordenes/`, {
@@ -197,7 +197,7 @@ window.ClinicaAPI = {
       });
       const data = await respuesta.json();
       if (!respuesta.ok) throw new Error(data.error || 'Error al registrar entrega');
-      return data.orden;
+      return data;   // incluye la orden y el resultado del envío de la encuesta
     } catch (error) {
       console.error('Error al registrar entrega:', error);
       throw error;

@@ -35,7 +35,7 @@ def vista_preinscripcion(request):
     Página pública de pre-inscripción vía código QR para los propietarios.
     No requiere login para que cualquier usuario de la comunidad pueda registrarse.
     Si entra un técnico o docente logueado, lo envía a su área de trabajo.
-    El Mesón de Recepción y el Administrador pueden usarla como "Registro Express" (sin QR).
+    Recepción y el Administrador pueden usarla como "Registro Express" (sin QR).
     """
     usuario = obtener_usuario_actual(request)
     modo_express = False
@@ -81,8 +81,8 @@ def vista_dashboard(request):
 @roles_permitidos(['recepcion', 'admin'])
 def vista_recepcion(request):
     """
-    Módulo 2-3: Mesón de Recepción y Constatación Inicial.
-    Reservado para: Mesón de Recepción y Administrador.
+    Módulo 2: Recepción del equipo y asignación del técnico.
+    Reservado para: Recepción y Administrador.
     """
     return render(request, 'recepcion.html', {'modulo_activo': 'recepcion'})
 
@@ -105,13 +105,20 @@ def vista_calidad(request):
     return render(request, 'control_calidad.html', {'modulo_activo': 'control_calidad'})
 
 
-@roles_permitidos(['recepcion', 'admin'])
+@roles_permitidos(['tecnico', 'admin'])
 def vista_entrega(request):
     """
-    Módulo 7-9: Retiro, Comprobación con el usuario y Cierre de Orden.
-    Reservado para: Mesón de Recepción y Administrador.
+    Módulo 7-9: Retiro, prueba con el cliente y cierre de la ficha (la encuesta se envía al correo del cliente).
+    Reservado para: el técnico dueño del equipo y el Administrador.
     """
     return render(request, 'entrega.html', {'modulo_activo': 'entrega'})
+
+
+def vista_encuesta(request, token):
+    """
+    Encuesta de satisfacción del cliente. Es pública: se entra desde el enlace único que llega a su correo.
+    """
+    return render(request, 'encuesta.html', {'token': token})
 
 
 @roles_permitidos(['docente', 'admin'])

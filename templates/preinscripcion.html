@@ -27,7 +27,7 @@
     <div id="voucher-card" class="card" style="display:none; max-width:600px; margin:0 auto 1.5rem; border-top:4px solid var(--inacap-rojo); text-align:center;">
       <div style="width:56px; height:56px; border-radius:50%; background:var(--inacap-negro); color:#fff; font-size:1.7rem; display:flex; align-items:center; justify-content:center; margin:0.5rem auto 0.9rem;">&#10003;</div>
       <h3 style="color:var(--inacap-negro); font-size:1.4rem; font-weight:800;" id="ok-titulo">¡Pre-inscripción registrada!</h3>
-      <p style="font-size:0.9rem; color:var(--gris-medio); margin-top:0.35rem;" id="ok-texto">Guarda este código: lo necesitarás en el Mesón de Recepción.</p>
+      <p style="font-size:0.9rem; color:var(--gris-medio); margin-top:0.35rem;" id="ok-texto">Guarda este código: lo necesitarás en Recepción.</p>
 
       <div style="background:#F9FAFB; border:1px dashed var(--border-card); border-radius:var(--radius-sm); padding:1.25rem; margin:1.25rem auto; max-width:380px;">
         <div style="font-size:0.74rem; color:var(--gris-medio); text-transform:uppercase; letter-spacing:0.5px; font-weight:700;">Identificador de Taller</div>
@@ -38,14 +38,14 @@
       </div>
 
       <ol id="ok-pasos" style="text-align:left; max-width:380px; margin:0 auto 1.25rem; padding-left:1.25rem; font-size:0.86rem; line-height:1.7; color:var(--text-secondary);">
-        <li>Lleva tu computador y accesorios al evento.</li>
-        <li>Presenta tu RUT o este código en el <strong>Mesón de Recepción</strong>.</li>
+        <li>Lleva tu computador al evento.</li>
+        <li>Presenta tu RUT o este código en el <strong>Recepción</strong>.</li>
         <li>Te avisaremos por teléfono cuando esté listo para retiro.</li>
       </ol>
 
       <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
         <button class="btn btn-outline btn-sm" onclick="resetFormularioParaOtroEquipo()">+ Inscribir otro computador</button>
-        <a href="/login/" class="btn btn-secondary btn-sm" id="ok-enlace">Acceso Mesón ➔</a>
+        <a href="/login/" class="btn btn-secondary btn-sm" id="ok-enlace">Acceso Recepción ➔</a>
       </div>
     </div>
 
@@ -128,17 +128,10 @@
             </div>
           </div>
 
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label required">Servicios Solicitados</label>
-              <div id="selector-servicios"></div>
-              <div class="form-help">Puedes marcar más de uno.</div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Accesorios con los que acudirá</label>
-              <input type="text" id="accesorios" class="form-control" placeholder="Ej: Con cargador, mouse, bolso">
-            </div>
+          <div class="form-group">
+            <label class="form-label required">Servicios Solicitados</label>
+            <div id="selector-servicios"></div>
+            <div class="form-help">Puedes marcar más de uno. El técnico los confirmará contigo al revisar el equipo.</div>
           </div>
 
           <div class="form-group">
@@ -240,17 +233,17 @@
     document.getElementById('nav-placeholder').innerHTML = AppUtils.renderHeader('pre');
     document.getElementById('footer-placeholder').innerHTML = AppUtils.renderFooter();
 
-    // Modo Registro Express: el mesón (recepción/admin) inscribe a quien llega sin haberse pre-inscrito por QR
+    // Modo Registro Express: recepción (recepción/admin) inscribe a quien llega sin haberse pre-inscrito por QR
     const MODO_EXPRESS = {{ modo_express|yesno:"true,false" }};
     let ultimoRutRegistrado = '';
 
     if (MODO_EXPRESS) {
-      document.getElementById('enc-paso').textContent = 'Pasos 01 y 02 • Registro Express en Mesón';
+      document.getElementById('enc-paso').textContent = 'Pasos 01 y 02 • Registro Express en Recepción';
       document.getElementById('enc-titulo').textContent = 'Registro Express (Sin QR)';
-      document.getElementById('enc-subtitulo').textContent = 'Inscribe en el mesón a quien llega sin pre-inscripción. Al terminar podrás recepcionar el equipo de inmediato.';
+      document.getElementById('enc-subtitulo').textContent = 'Inscribe en recepción a quien llega sin pre-inscripción. Al terminar podrás recepcionar el equipo de inmediato.';
       const volver = document.getElementById('enc-enlace');
       volver.href = '/recepcion/';
-      volver.textContent = '← Volver al Mesón';
+      volver.textContent = '← Volver a Recepción';
       document.getElementById('ok-titulo').textContent = '¡Equipo registrado!';
       document.getElementById('ok-texto').textContent = 'Rotula el equipo con este código y continúa con la recepción.';
       document.getElementById('ok-pasos').style.display = 'none';
@@ -323,7 +316,6 @@
         marca: document.getElementById('marca').value.trim(),
         modelo: document.getElementById('modelo').value.trim() || 'No especificado',
         servicios: servicios,
-        accesorios: document.getElementById('accesorios').value.trim() || 'Sin accesorios',
         fallaReportada: document.getElementById('falla').value.trim(),
         estado: 'Preinscrito'
       };
@@ -362,7 +354,6 @@
       document.getElementById('tipo').value = 'Notebook';
       document.getElementById('marca').value = '';
       document.getElementById('modelo').value = '';
-      document.getElementById('accesorios').value = '';
       document.getElementById('falla').value = '';
       AppUtils.renderSelectorServicios('selector-servicios', ['Mantención Física']);
       document.getElementById('voucher-card').style.display = 'none';

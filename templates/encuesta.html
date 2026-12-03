@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Encuesta de satisfacción — Clínica del PC INACAP</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <style>
+    .encuesta-wrap { max-width: 560px; margin: 0 auto; padding: 2rem 1rem; }
+    .encuesta-marca { text-align: center; margin-bottom: 1.5rem; }
+    .estrellas { display: flex; gap: 0.25rem; justify-content: center; margin: 1rem 0 0.25rem; }
+    .estrella { background: none; border: none; font-size: 2.6rem; line-height: 1; color: #D1D5DB; cursor: pointer; padding: 0 0.1rem; }
+    .estrella.activa { color: var(--inacap-rojo); }
+    .estrella:focus-visible { outline: 2px solid var(--inacap-negro); border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="encuesta-wrap">
+    <div class="encuesta-marca">
+      <span style="display:inline-block; background:var(--inacap-rojo); color:#fff; padding:0.3rem 0.7rem; border-radius:4px; font-weight:800; letter-spacing:0.05em;">INACAP</span>
+      <h1 style="font-size:1.35rem; font-weight:800; margin-top:0.6rem;">Clínica del PC</h1>
+      <div style="font-size:0.82rem; color:var(--gris-medio);">Sede San Pedro de la Paz</div>
+    </div>
+
+    <div class="card" id="tarjeta" data-token="{{ token }}" style="text-align:center;">
+      <p style="color:var(--gris-medio);">Cargando encuesta...</p>
+    </div>
+  </div>
+
+  <script src="/static/js/api_cliente.js"></script>
+  <script>
+    const tarjeta = document.getElementById('tarjeta');
+    const TOKEN = tarjeta.dataset.token;
+    const ETIQUETAS = { 1: 'Muy insatisfecho', 2: 'Regular', 3: 'Bueno', 4: 'Muy bueno', 5: 'Excelente' };
+    const escapar = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let nota = 0;
+
+    function mensaje(titulo, texto) {
+      tarjeta.innerHTML = `<h2 style="font-size:1.2rem; font-weight:800; margin-bottom:0.5rem;">${escapar(titulo)}</h2>
+        <p style="color:var(--text-secondary); line-height:1.5;">${escapar(texto)}</p>`;
+    }
+
+    async function cargar() {
+      try {
+        const r = await fetch(`/api/encuesta/${encodeURIComponent(TOKEN)}/`);
+        const datos = await r.json();
+        if (!r.ok) return mensaje('Enlace no válido', datos.error || 'No encontramos esta encuesta.');
+        if (datos.respondida) return mensaje('¡Gracias!', 'Ya recibimos tu opinión. No necesitas responder otra vez.');
+        pintar(datos);
+      } catch (e) {
+        mensaje('Sin conexión', 'No pudimos cargar la encuesta. Intenta nuevamente en unos minutos.');
+      }
+    }
+
+    function pintar(datos) {
+      const equipos = datos.equipos.length ? `<p style="font-size:0.85rem; color:var(--gris-medio);">Equipo(s): ${datos.equipos.map(escapar).join(', ')}</p>` : '';
+      tarjeta.innerHTML = `
+        <h2 style="font-size:1.2rem; font-weight:800; margin-bottom:0.35rem;">Hola ${escapar(datos.nombre)}, ¿cómo te fue?</h2>
+        <p style="color:var(--text-secondary); font-size:0.9rem;">Cuéntanos qué te pareció la atención de nuestros estudiantes.</p>
+        ${equipos}
+        <div class="estrellas" id="estrellas" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+          ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="estrella" data-n="${n}" aria-label="${n} de 5">&#9733;</button>`).join('')}
+        </div>
+        <div id="etiqueta" style="font-size:0.85rem; color:var(--gris-medio); font-weight:600; min-height:1.3rem;">Toca una estrella para calificar</div>
+        <div class="form-group" style="text-align:left; margin-top:1rem;">
+          <label class="form-label">Comentarios (opcional)</label>
+          <textarea id="comentario" class="form-control" rows="3" maxlength="1000" placeholder="¿Qué podríamos mejorar?"></textarea>
+        </div>
+        <div id="error" style="display:none; color:var(--inacap-rojo); font-weight:600; font-size:0.85rem; margin-bottom:0.5rem;"></div>
+        <button class="btn btn-primary btn-block" id="enviar" style="padding:0.8rem;">Enviar encuesta</button>`;
+
+      document.getElementById('estrellas').addEventListener('click', e => {
+        const boton = e.target.closest('.estrella');
+        if (!boton) return;
+        nota = Number(boton.dataset.n);
+        document.querySelectorAll('.estrella').forEach(b => b.classList.toggle('activa', Number(b.dataset.n) <= nota));
+        document.getElementById('etiqueta').textContent = `${nota} de 5 — ${ETIQUETAS[nota]}`;
+      });
+      document.getElementById('enviar').addEventListener('click', enviar);
+    }
+
+    async function enviar() {
+      const error = document.getElementById('error');
+      if (!nota) {
+        error.textContent = 'Elige una calificación de 1 a 5 estrellas.';
+        error.style.display = 'block';
+        return;
+      }
+      const boton = document.getElementById('enviar');
+      boton.disabled = true;
+      boton.textContent = 'Enviando...';
+      try {
+        const r = await fetch(`/api/encuesta/${encodeURIComponent(TOKEN)}/`, {
+          method: 'POST',
+          headers: ClinicaAPI.cabeceras(),
+          body: JSON.stringify({ nota, comentario: document.getElementById('comentario').value })
+        });
+        const datos = await r.json();
+        if (!r.ok) throw new Error(datos.error || 'No se pudo enviar la encuesta.');
+        mensaje('¡Gracias por tu opinión!', 'Tu respuesta nos ayuda a mejorar la Clínica del PC.');
+      } catch (e) {
+        error.textContent = e.message;
+        error.style.display = 'block';
+        boton.disabled = false;
+        boton.textContent = 'Enviar encuesta';
+      }
+    }
+
+    cargar();
+  </script>
+</body>
+</html>

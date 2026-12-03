@@ -230,6 +230,10 @@
     }
 
     cargarOrdenesParaCalidad();
+
+    // Si se llegó con ?orden=ID (por ejemplo desde el panel), se abre directo la auditoría de ese equipo
+    const idDirecto = Number(new URLSearchParams(window.location.search).get('orden'));
+    if (idDirecto) abrirAuditoria(idDirecto);
   </script>
 </body>
 </html>

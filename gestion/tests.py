@@ -50,7 +50,7 @@ class PruebasControlAccesoYRoles(TestCase):
         self.u_tecnico.fijar_contrasena('tecnico123')
         self.u_tecnico.save()
 
-        # 4. Mesón de Recepción
+        # 4. Recepción
         self.u_recepcion = Usuario.objects.create(
             nombre_usuario='recepcion_test',
             nombre_completo='Camila Contreras',
@@ -84,8 +84,9 @@ class PruebasControlAccesoYRoles(TestCase):
         """
         self.iniciar_sesion(self.u_tecnico)
 
-        # Acceso permitido:
+        # Acceso permitido (el técnico trabaja en Taller y cierra la ficha en Retiro y Cierre):
         self.assertEqual(self.cliente.get('/taller/').status_code, 200)
+        self.assertEqual(self.cliente.get('/entrega/').status_code, 200)
 
         # Si intenta entrar al Panel principal, se le redirige a su taller:
         resp_panel = self.cliente.get('/')
@@ -100,22 +101,21 @@ class PruebasControlAccesoYRoles(TestCase):
         # Acceso denegado a otros módulos (403):
         self.assertSinAcceso('/recepcion/')
         self.assertSinAcceso('/control-calidad/')
-        self.assertSinAcceso('/entrega/')
         self.assertSinAcceso('/metricas/')
 
     def test_03_recepcion_acceso_restringido(self):
         """
-        Recepción solo opera en Mesón y Entrega.
+        Recepción solo opera en Recepción y Entrega.
         El Panel principal está restringido: al entrar a '/', se le redirige a '/recepcion/'.
         A otros módulos no autorizados recibe 403.
         """
         self.iniciar_sesion(self.u_recepcion)
 
-        # Acceso permitido:
+        # Acceso permitido (Recepción recibe el equipo y asigna el técnico; el retiro lo hace el técnico):
         self.assertEqual(self.cliente.get('/recepcion/').status_code, 200)
-        self.assertEqual(self.cliente.get('/entrega/').status_code, 200)
+        self.assertSinAcceso('/entrega/')
 
-        # El Panel principal redirige al mesón:
+        # El Panel principal redirige a recepción:
         resp_panel = self.cliente.get('/')
         self.assertEqual(resp_panel.status_code, 302)
         self.assertEqual(resp_panel.url, '/recepcion/')
@@ -128,7 +128,7 @@ class PruebasControlAccesoYRoles(TestCase):
     def test_04_docente_acceso_restringido(self):
         """
         El Docente Supervisor accede solo al Panel Principal, Calidad y Métricas.
-        No accede a Pre-inscripción, Mesón, Taller ni Entrega.
+        No accede a Pre-inscripción, Recepción, Taller ni Entrega.
         """
         self.iniciar_sesion(self.u_docente)
 

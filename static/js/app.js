@@ -46,7 +46,7 @@ window.AppUtils = {
   getStatusBadge(estado) {
     const mapaEstados = {
       'Preinscrito': { clase: 'badge-preinscrito', texto: 'Pre-inscrito (QR)' },
-      'Recepcionado': { clase: 'badge-recepcionado', texto: 'Recepcionado Mesón' },
+      'Recepcionado': { clase: 'badge-recepcionado', texto: 'Recepcionado' },
       'En Taller': { clase: 'badge-taller', texto: 'En Taller Técnico' },
       'Pausado': { clase: 'badge-pausado', texto: 'Pausado / Traspaso' },
       'Listo para Entrega': { clase: 'badge-listo', texto: 'Listo para Entrega' },
@@ -162,7 +162,7 @@ window.AppUtils = {
     });
   },
 
-  // Selector de servicios (varias opciones con casillas). Se usa en pre-inscripción y mesón.
+  // Selector de servicios (varias opciones con casillas). Se usa en pre-inscripción y recepción.
   SERVICIOS: [
     { nombre: 'Mantención Física', detalle: 'Limpieza de ventiladores, cambio de pasta térmica' },
     { nombre: 'Mantención Lógica', detalle: 'Optimización, limpieza de malware y temporales' },
@@ -204,6 +204,36 @@ window.AppUtils = {
 
   escapar(texto) {
     return String(texto ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  },
+
+  // Síntomas frecuentes que el técnico marca al tomar los síntomas del equipo (misma lista que el servidor)
+  SINTOMAS: [
+    'No enciende',
+    'Enciende pero no da imagen',
+    'Muy lento',
+    'Se calienta en exceso',
+    'Ruidos o ventilador fuerte',
+    'Se apaga o reinicia solo',
+    'Pantalla con fallas',
+    'Teclado o touchpad con fallas',
+    'Batería no carga o dura poco',
+    'Sin internet o WiFi',
+    'Virus o publicidad emergente',
+    'Pantallazo azul o errores del sistema',
+    'Almacenamiento lleno',
+    'Puertos USB no funcionan'
+  ],
+
+  // Cómo va la encuesta de satisfacción del cliente (una por cliente, se envía a su correo)
+  textoEncuesta(orden) {
+    const estado = orden.encuestaEstado;
+    if (estado === 'Respondida') return `Respondida (${orden.encuesta ? orden.encuesta.nota : '-'}/5)`;
+    return {
+      'Enviada': 'Enviada al correo del cliente',
+      'Sin correo': 'No se envió: el cliente no tiene correo registrado',
+      'Error': 'No se pudo enviar el correo',
+      'Pendiente': 'Se enviará al cerrar el último equipo del cliente'
+    }[estado] || 'Aún no corresponde';
   },
 
   // Texto del estado de encendido (null = todavía no lo verifica el técnico)
@@ -282,10 +312,15 @@ window.AppUtils = {
 
     const filas = [
       ['Equipo', `${e(d.tipo)} ${e(d.marca)} ${e(d.modelo)}`],
-      ['Servicios', e(this.textoServicios(orden))],
+      ['Observación del cliente', e(orden.fallaReportada || 'Sin descripción')],
+      ['Servicios', e(this.textoServicios(orden)) + (orden.serviciosConfirmados
+        ? ' <span style="color:var(--gris-medio);">(confirmados con el cliente)</span>'
+        : ' <span style="color:var(--inacap-rojo);">(por confirmar)</span>')],
       ['Técnico', e(orden.tecnicoAsignado || 'Sin asignar')],
       ['N° de serie', e(d.numeroSerie || 'Sin registrar')],
       ['Encendido', e(this.textoEncendido(orden.encendidoInicial))],
+      ['Síntomas', ((orden.sintomas && orden.sintomas.length) || orden.sintomasDetalle)
+        ? e([...(orden.sintomas || []), orden.sintomasDetalle].filter(Boolean).join(' · ')) : 'Sin registrar'],
       ['Checklist', items.length
         ? `${revisados} de ${items.length} revisados — OK: ${cuenta('OK')} · Falla: ${cuenta('FALLA')} · N/A: ${cuenta('NO_APLICA')} · Pendientes: ${cuenta('PENDIENTE')}`
         : 'Sin checklist'],
@@ -301,6 +336,17 @@ window.AppUtils = {
         <ul style="margin:0.35rem 0 0; padding-left:1.1rem; line-height:1.55;">
           ${fallas.map(f => `<li><strong>${e(f.codigo)}</strong> ${e(f.desc)}<br><span style="color:var(--text-secondary);">Motivo: ${e(f.motivo || 'Sin motivo registrado')}</span></li>`).join('')}
         </ul></div>`;
+    }
+    if (orden.sugerencias) {
+      html += `<div style="margin-top:0.85rem; font-size:0.84rem;"><strong>Sugerencias para el cliente</strong>
+        <div style="margin-top:0.25rem; line-height:1.5; color:var(--text-secondary);">${e(orden.sugerencias)}</div></div>`;
+    }
+    if (orden.estado === 'Entregado Conforme') {
+      const retiro = orden.retiro || {};
+      html += `<div style="margin-top:0.85rem; font-size:0.84rem;"><strong>Cierre</strong>
+        <div style="margin-top:0.25rem; line-height:1.5; color:var(--text-secondary);">
+          ${retiro.terceroRetira ? `Retiró un tercero: ${e(retiro.nombreTercero)}` : 'Retiró el titular'} · Encuesta: ${e(this.textoEncuesta(orden))}
+        </div></div>`;
     }
     if (traspasos.length) {
       html += `<div style="margin-top:0.85rem; font-size:0.84rem;"><strong>Eventos del proceso (${traspasos.length})</strong>
@@ -344,80 +390,89 @@ window.AppUtils = {
     } catch (e) {}
   },
 
-  // Barra de Navegación Limpia y Elegante
+  // Menú lateral fijo: queda a la izquierda de la ventana y no se mueve al bajar por la página
   renderHeader(claveActiva) {
     const usuario = this.getUsuarioEnSesion();
     const rol = usuario ? usuario.rol : 'publico';
     const nombre = usuario ? (usuario.nombre_completo || usuario.nombre_usuario) : '';
+    const rolLegible = usuario ? (usuario.rol_legible || rol) : '';
+    const enlace = (clave, href, texto) =>
+      `<li class="nav-item"><a href="${href}" class="${claveActiva === clave ? 'active' : ''}">${texto}</a></li>`;
 
     let enlacesNav = '';
-
     if (rol === 'admin') {
-      enlacesNav = `
-        <li class="nav-item"><a href="/" class="${claveActiva === 'dashboard' ? 'active' : ''}">Panel</a></li>
-        <li class="nav-item"><a href="/preinscripcion/" class="${claveActiva === 'pre' ? 'active' : ''}">1. Pre-inscripción</a></li>
-        <li class="nav-item"><a href="/recepcion/" class="${claveActiva === 'rec' ? 'active' : ''}">2-3. Mesón</a></li>
-        <li class="nav-item"><a href="/taller/" class="${claveActiva === 'tal' ? 'active' : ''}">4-5. Taller</a></li>
-        <li class="nav-item"><a href="/control-calidad/" class="${claveActiva === 'qc' ? 'active' : ''}">6. V°B° Calidad</a></li>
-        <li class="nav-item"><a href="/entrega/" class="${claveActiva === 'ent' ? 'active' : ''}">7-9. Entrega</a></li>
-        <li class="nav-item"><a href="/metricas/" class="${claveActiva === 'met' ? 'active' : ''}">Métricas</a></li>
-        <li class="nav-item"><a href="/administracion/" class="${claveActiva === 'adm' ? 'active' : ''}">Administración</a></li>
-      `;
+      enlacesNav = [
+        enlace('dashboard', '/', 'Panel'),
+        enlace('pre', '/preinscripcion/', '1. Pre-inscripción'),
+        enlace('rec', '/recepcion/', '2. Recepción'),
+        enlace('tal', '/taller/', '3-5. Taller'),
+        enlace('qc', '/control-calidad/', '6. V°B° Calidad'),
+        enlace('ent', '/entrega/', '7-9. Retiro y Cierre'),
+        enlace('est', '/estudiantes/', 'Estudiantes'),
+        enlace('met', '/metricas/', 'Métricas'),
+        enlace('adm', '/administracion/', 'Administración')
+      ].join('');
     } else if (rol === 'tecnico') {
-      // El Alumno Técnico trabaja exclusivamente en su mesa de taller
-      enlacesNav = `
-        <li class="nav-item"><a href="/taller/" class="${claveActiva === 'tal' ? 'active' : ''}">Mesa de Taller</a></li>
-      `;
+      // El técnico trabaja sus equipos en taller y los entrega/cierra en Retiro y Cierre
+      enlacesNav = enlace('tal', '/taller/', 'Mi Mesa de Taller') + enlace('ent', '/entrega/', 'Retiro y Cierre');
     } else if (rol === 'recepcion') {
-      // El Mesón de Recepción atiende preinscripciones/recepciones y entregas
-      enlacesNav = `
-        <li class="nav-item"><a href="/recepcion/" class="${claveActiva === 'rec' ? 'active' : ''}">2-3. Mesón</a></li>
-        <li class="nav-item"><a href="/entrega/" class="${claveActiva === 'ent' ? 'active' : ''}">7-9. Entrega</a></li>
-      `;
+      // Recepción recibe el equipo y le asigna un técnico
+      enlacesNav = enlace('rec', '/recepcion/', 'Recepción');
     } else if (rol === 'docente') {
-      enlacesNav = `
-        <li class="nav-item"><a href="/" class="${claveActiva === 'dashboard' ? 'active' : ''}">Panel</a></li>
-        <li class="nav-item"><a href="/control-calidad/" class="${claveActiva === 'qc' ? 'active' : ''}">V°B° Calidad</a></li>
-        <li class="nav-item"><a href="/estudiantes/" class="${claveActiva === 'est' ? 'active' : ''}">Estudiantes</a></li>
-        <li class="nav-item"><a href="/metricas/" class="${claveActiva === 'met' ? 'active' : ''}">Métricas</a></li>
-      `;
+      enlacesNav = [
+        enlace('dashboard', '/', 'Panel'),
+        enlace('qc', '/control-calidad/', 'V°B° Calidad'),
+        enlace('est', '/estudiantes/', 'Estudiantes'),
+        enlace('met', '/metricas/', 'Métricas')
+      ].join('');
     } else {
-      enlacesNav = `
-        <li class="nav-item"><a href="/preinscripcion/" class="${claveActiva === 'pre' ? 'active' : ''}">Pre-inscripción QR</a></li>
-        <li class="nav-item"><a href="/login/" class="${claveActiva === 'login' ? 'active' : ''}">Ingresar al Sistema</a></li>
-      `;
+      enlacesNav = enlace('pre', '/preinscripcion/', 'Pre-inscripción QR') + enlace('login', '/login/', 'Ingresar al Sistema');
     }
 
     const bloqueUsuario = usuario ? `
-      <div style="display:flex; align-items:center; gap:0.65rem; margin-left:0.85rem; padding-left:0.85rem; border-left:1px solid var(--border-card);">
-        <span style="font-size:0.8rem; font-weight:700; color:var(--text-main);">
-          ${nombre} <span style="font-size:0.72rem; color:var(--inacap-rojo); font-weight:800; text-transform:uppercase;">[${rol}]</span>
-        </span>
-        <button onclick="ClinicaAPI.logout()" class="btn btn-outline btn-sm" style="padding:0.25rem 0.6rem; font-size:0.75rem;">
-          Salir
-        </button>
+      <div class="sidebar-usuario">
+        <div class="sidebar-usuario-nombre">${this.escapar(nombre)}</div>
+        <div class="sidebar-usuario-rol">${this.escapar(rolLegible)}</div>
+        <button onclick="ClinicaAPI.logout()" class="btn btn-outline btn-sm btn-block">Salir</button>
       </div>
     ` : `
-      <a href="/login/" class="btn btn-primary btn-sm" style="margin-left:0.75rem;">Ingresar</a>
+      <div class="sidebar-usuario">
+        <a href="/login/" class="btn btn-primary btn-sm btn-block">Ingresar</a>
+      </div>
     `;
 
+    // La página reserva el espacio del menú a la izquierda
+    document.body.classList.add('con-sidebar');
+
     return `
-    <header class="topbar">
-      <a href="/" class="brand">
+    <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false" onclick="AppUtils.alternarMenu()">&#9776;</button>
+    <div class="sidebar-fondo" id="sidebar-fondo" onclick="AppUtils.alternarMenu(false)"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+      <a href="/" class="brand sidebar-brand">
         <span class="brand-badge">INACAP</span>
         <div>
           <span class="brand-title">Clínica del PC</span>
-          <span class="brand-subtitle">Sede San Pedro de la Paz • TI3043</span>
+          <span class="brand-subtitle">San Pedro de la Paz • TI3043</span>
         </div>
       </a>
       <nav>
         <ul class="nav-links">
           ${enlacesNav}
-          ${bloqueUsuario}
         </ul>
       </nav>
-    </header>
+      ${bloqueUsuario}
+    </aside>
     `;
+  },
+
+  // En pantallas angostas el menú se abre y cierra con el botón de arriba a la izquierda
+  alternarMenu(abrir) {
+    const menu = document.getElementById('sidebar');
+    if (!menu) return;
+    const mostrar = typeof abrir === 'boolean' ? abrir : !menu.classList.contains('abierto');
+    menu.classList.toggle('abierto', mostrar);
+    document.getElementById('sidebar-fondo').classList.toggle('visible', mostrar);
+    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', String(mostrar));
   },
 
   renderFooter() {

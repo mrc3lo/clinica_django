@@ -105,8 +105,9 @@ class PruebasHallazgoLegal(TestCase):
         r = publico.post('/api/ordenes/', json.dumps({'consentimiento': True, 'rut': '11.111.111-1', 'nombre': 'Cliente',
                                                       'fallaReportada': 'x'}), content_type=JSON)
         id_orden = r.json()['orden']['idOrden']
-        cliente_con_sesion('recepcion', 'rec1').post(f'/api/ordenes/{id_orden}/', json.dumps({'estado': 'Recepcionado'}), content_type=JSON)
         tecnico = cliente_con_sesion('tecnico', 'tec1', 'Ana Técnica')
+        cliente_con_sesion('recepcion', 'rec1').post(f'/api/ordenes/{id_orden}/', json.dumps({
+            'estado': 'Recepcionado', 'tecnicoAsignado': 'Ana Técnica'}), content_type=JSON)
         tecnico.post(f'/api/ordenes/{id_orden}/estado/', json.dumps({'estado': 'En Taller'}), content_type=JSON)
         r = tecnico.post(f'/api/ordenes/{id_orden}/observaciones/',
                          json.dumps({'texto': 'Archivos que podrían ser ilegales', 'hallazgoLegal': True}), content_type=JSON)

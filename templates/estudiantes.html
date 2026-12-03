@@ -110,7 +110,14 @@
 
     async function iniciar() {
       ordenes = await ClinicaAPI.getOrdenes();
+
+      // Con ?orden=ID se selecciona al estudiante de ese equipo y se abre su ficha
+      const idDirecto = Number(new URLSearchParams(window.location.search).get('orden'));
+      const directa = ordenes.find(o => o.idOrden === idDirecto);
+      if (directa && directa.tecnicoAsignado) estudianteActivo = directa.tecnicoAsignado;
+
       pintarEstudiantes();
+      if (directa) abrirDetalle(idDirecto);
     }
 
     // Agrupa las órdenes por el estudiante técnico que las atendió

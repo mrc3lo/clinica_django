@@ -87,15 +87,15 @@
           <a href="/preinscripcion/" class="btn btn-outline btn-sm btn-block">Abrir Pre-inscripción ➔</a>
         </div>
 
-        <!-- 2. Mesón de Recepción -->
+        <!-- 2. Recepción -->
         <div class="card-modulo" id="mod-rec">
           <div>
-            <span class="modulo-paso-badge">Paso 02 • Mesón</span>
-            <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--inacap-negro); margin-bottom: 0.4rem;">Mesón de Recepción</h3>
-            <p style="font-size: 0.84rem; color: var(--gris-medio); margin-bottom: 1.25rem; line-height: 1.45;">Búsqueda por nombre o RUT, regla 'un PC, una ficha', inspección visual y emisión de ticket.</p>
+            <span class="modulo-paso-badge">Paso 02 • Recepción</span>
+            <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--inacap-negro); margin-bottom: 0.4rem;">Recepción</h3>
+            <p style="font-size: 0.84rem; color: var(--gris-medio); margin-bottom: 1.25rem; line-height: 1.45;">Búsqueda por nombre o RUT, regla 'un PC, una ficha', inspección visual, emisión de ticket y asignación del técnico.</p>
           </div>
           <div id="btn-container-rec">
-            <a href="/recepcion/" class="btn btn-secondary btn-sm btn-block">Abrir Consola Mesón ➔</a>
+            <a href="/recepcion/" class="btn btn-secondary btn-sm btn-block">Abrir Consola de Recepción ➔</a>
           </div>
         </div>
 
@@ -104,7 +104,7 @@
           <div>
             <span class="modulo-paso-badge">Pasos 03-05 • Taller</span>
             <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--inacap-negro); margin-bottom: 0.4rem;">Taller Técnico</h3>
-            <p style="font-size: 0.84rem; color: var(--gris-medio); margin-bottom: 1.25rem; line-height: 1.45;">Verificación de encendido, checklists de control con motivo de falla, bitácora resumen y pausa/traspaso de turno.</p>
+            <p style="font-size: 0.84rem; color: var(--gris-medio); margin-bottom: 1.25rem; line-height: 1.45;">Verificación de encendido, toma de síntomas, confirmación de servicios con el cliente, checklist con motivo de falla, sugerencias y bitácora.</p>
           </div>
           <div id="btn-container-tal">
             <a href="/taller/" class="btn btn-primary btn-sm btn-block">Abrir Mesa de Taller ➔</a>
@@ -126,9 +126,9 @@
         <!-- 5. Retiro y Cierre -->
         <div class="card-modulo" id="mod-ent" style="margin-top: 1rem;">
           <div>
-            <span class="modulo-paso-badge">Pasos 07-09 • Entrega</span>
+            <span class="modulo-paso-badge">Pasos 07-09 • Retiro y cierre</span>
             <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--inacap-negro); margin-bottom: 0.4rem;">Retiro y Cierre</h3>
-            <p style="font-size: 0.84rem; color: var(--gris-medio); margin-bottom: 1.25rem; line-height: 1.45;">Llamada telefónica, prueba presencial con el titular, validación de terceros y encuesta de satisfacción.</p>
+            <p style="font-size: 0.84rem; color: var(--gris-medio); margin-bottom: 1.25rem; line-height: 1.45;">Llamada al cliente, prueba junto a él, retiro por terceros y cierre de la ficha. La encuesta se envía al correo del cliente.</p>
           </div>
           <div id="btn-container-ent">
             <a href="/entrega/" class="btn btn-secondary btn-sm btn-block">Abrir Retiro y Cierre ➔</a>
@@ -209,8 +209,8 @@
       const descripcionesAlcance = {
         'admin': 'Acceso Total: Puedes operar y supervisar todos los módulos del sistema.',
         'docente': 'Acceso Docente: Control de Calidad (V°B°) y Métricas.',
-        'recepcion': 'Acceso Mesón: Autorizado para Admisión (Pasos 2-3) y Entrega Conforme (Pasos 7-9).',
-        'tecnico': 'Acceso Técnico: Autorizado para Mesa de Taller, Checklists y Bitácora (Pasos 4-5).'
+        'recepcion': 'Acceso Recepción: recibe el equipo y asigna el técnico que lo atenderá.',
+        'tecnico': 'Acceso Técnico: Mesa de Taller, checklists, bitácora y cierre de sus fichas (Pasos 3 a 9).'
       };
       document.getElementById('perfil-alcance').textContent = descripcionesAlcance[rol] || '';
 
@@ -270,7 +270,7 @@
 
         ordenes.forEach(o => {
           const tr = document.createElement('tr');
-          const urlGestionar = getRedirectUrlPorRol(o.estado, rol);
+          const urlGestionar = getRedirectUrlPorRol(o.estado, rol, o.idOrden);
 
           tr.innerHTML = `
             <td><span class="kanban-code">${o.etiquetaTaller || ('#' + o.idOrden)}</span></td>
@@ -290,20 +290,22 @@
       }
     }
 
-    function getRedirectUrlPorRol(estado, rol) {
+    // Devuelve la pantalla donde se trabaja el equipo según su estado; "?orden=ID" abre directo ese equipo
+    function getRedirectUrlPorRol(estado, rol, idOrden) {
+      const abrir = ruta => `${ruta}?orden=${idOrden}`;
       if (rol === 'admin') {
-        if (estado === 'Preinscrito') return '/recepcion/';
-        if (['Recepcionado', 'En Taller', 'Pausado'].includes(estado)) return '/taller/';
-        if (estado === 'Listo para Entrega') return '/control-calidad/';
-        return '/entrega/';
+        if (estado === 'Preinscrito') return abrir('/recepcion/');
+        if (['Recepcionado', 'En Taller', 'Pausado'].includes(estado)) return abrir('/taller/');
+        if (estado === 'Listo para Entrega') return abrir('/control-calidad/');
+        return abrir('/estudiantes/');   // entregados o en custodia: ficha en solo lectura
       } else if (rol === 'docente') {
         // El docente solo audita equipos que ya están en taller o listos; para el resto no hay acción
-        return ['Recepcionado', 'En Taller', 'Pausado', 'Listo para Entrega'].includes(estado) ? '/control-calidad/' : null;
+        return ['Recepcionado', 'En Taller', 'Pausado', 'Listo para Entrega'].includes(estado) ? abrir('/control-calidad/') : null;
       } else if (rol === 'recepcion') {
-        if (estado === 'Listo para Entrega' || estado === 'Entregado Conforme') return '/entrega/';
-        return '/recepcion/';
+        if (estado === 'Listo para Entrega' || estado === 'Entregado Conforme') return abrir('/entrega/');
+        return abrir('/recepcion/');
       }
-      return '/taller/';
+      return abrir('/taller/');
     }
 
     async function restaurarDatosSemilla() {

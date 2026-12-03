@@ -25,6 +25,12 @@ urlpatterns = [
     path('ordenes/<int:orden_id>/visto-bueno/', views.api_guardar_visto_bueno, name='api_visto_bueno'),
     path('ordenes/<int:orden_id>/entrega/', views.api_guardar_entrega, name='api_guardar_entrega'),
 
+    # Técnicos disponibles (Recepción asigna el equipo a uno de ellos)
+    path('tecnicos/', views.api_listar_tecnicos, name='api_tecnicos'),
+
+    # Encuesta de satisfacción del cliente (público: se entra desde el enlace del correo)
+    path('encuesta/<str:token>/', views.api_encuesta_publica, name='api_encuesta_publica'),
+
     # Métricas del Dashboard y Reportes
     path('metricas/', views.api_obtener_metricas, name='api_metricas'),
 

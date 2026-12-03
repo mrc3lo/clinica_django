@@ -10,6 +10,7 @@ from gestion.utiles_tests import cliente_con_sesion
 class PruebasRecepcion(TestCase):
     def setUp(self):
         self.c = cliente_con_sesion("admin")
+        cliente_con_sesion('tecnico', 'tec_r', 'Tec Recepción')
         self.ids = {}
         for rut, nombre in [('18.452.910-6', 'Carlos Vega Morales'),
                             ('12.784.331-7', 'María Elena Fuentes'),
@@ -45,13 +46,13 @@ class PruebasRecepcion(TestCase):
     def test_05_sin_resultados(self):
         self.assertEqual(self.buscar('zzzz'), [])
 
-    def test_06_tecnico_registra_numero_de_serie_y_recepcion_los_accesorios(self):
+    def test_06_tecnico_registra_el_numero_de_serie(self):
         id_orden = self.ids['Carlos Vega Morales']
         r = self.c.post(f'/api/ordenes/{id_orden}/', json.dumps({
-            'numeroSerie': ' 5CD1234XYZ ', 'accesorios': 'Cargador y mouse'}), content_type='application/json')
+            'numeroSerie': ' 5CD1234XYZ '}), content_type='application/json')
         dispositivo = r.json()['orden']['dispositivo']
         self.assertEqual(dispositivo['numeroSerie'], '5CD1234XYZ')
-        self.assertEqual(dispositivo['accesorios'], 'Cargador y mouse')
+        self.assertNotIn('accesorios', dispositivo)   # los accesorios ya no existen en el sistema
         # Se conserva al volver a consultar
         r = self.c.get(f'/api/ordenes/{id_orden}/')
         self.assertEqual(r.json()['orden']['dispositivo']['numeroSerie'], '5CD1234XYZ')
@@ -60,12 +61,12 @@ class PruebasRecepcion(TestCase):
         id_orden = self.ids['Carlos Vega Morales']
         self.c.post(f'/api/ordenes/{id_orden}/', json.dumps({'numeroSerie': 'ABC123'}), content_type='application/json')
         r = self.c.post(f'/api/ordenes/{id_orden}/', json.dumps({
-            'estado': 'Recepcionado', 'encendidoInicial': True}), content_type='application/json')
+            'estado': 'Recepcionado', 'tecnicoAsignado': 'Tec Recepción'}), content_type='application/json')
         self.assertEqual(r.json()['orden']['dispositivo']['numeroSerie'], 'ABC123')
 
     def test_08_no_se_puede_recepcionar_dos_veces(self):
         id_orden = self.ids['Carlos Vega Morales']
-        datos = json.dumps({'estado': 'Recepcionado', 'encendidoInicial': True})
+        datos = json.dumps({'estado': 'Recepcionado', 'tecnicoAsignado': 'Tec Recepción'})
         r = self.c.post(f'/api/ordenes/{id_orden}/', datos, content_type='application/json')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['orden']['estado'], 'Recepcionado')

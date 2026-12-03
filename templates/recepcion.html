@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mesón de Recepción — Clínica del PC INACAP</title>
+  <title>Recepción — Clínica del PC INACAP</title>
   <link rel="stylesheet" href="/static/css/main.css">
   <link rel="stylesheet" href="/static/css/components.css">
 </head>
@@ -15,8 +15,8 @@
     <div class="page-header">
       <div>
         <div class="step-indicator">Paso 02 • Servicio al Cliente</div>
-        <h1 class="page-title">Mesón de Recepción y Constatación Inicial</h1>
-        <p class="page-subtitle">Búsqueda por nombre o RUT del titular, inspección visual del equipo y emisión de rótulo físico correlativo. El encendido lo verifica el técnico en taller.</p>
+        <h1 class="page-title">Recepción y Constatación Inicial</h1>
+        <p class="page-subtitle">Búsqueda por nombre o RUT del titular, inspección visual del equipo y asignación del técnico que lo atenderá.</p>
       </div>
       <div>
         <button class="btn btn-outline btn-sm" onclick="abrirRegistroManualExpress()">+ Registro Express (Sin QR)</button>
@@ -57,7 +57,7 @@
 
         <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
           <h4 style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700;">
-            Pre-inscripciones en Espera de Mesón:
+            Pre-inscripciones en Espera de Recepción:
           </h4>
           <div id="pending-pre-list" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 220px; overflow-y: auto;">
             <!-- Dinámico -->
@@ -84,14 +84,17 @@
 
           <div id="reception-fields" style="display: none;">
             <div class="form-group">
-              <label class="form-label required">Servicios Asignados</label>
-              <div id="rec-servicio"></div>
-              <div class="form-help">El número de serie lo registra el técnico en taller.</div>
+              <label class="form-label">Servicios solicitados por el cliente</label>
+              <div id="rec-servicios-texto" style="font-weight:700; color:var(--inacap-rojo);">-</div>
+              <div class="form-help">El técnico los confirma junto al cliente en taller. El número de serie y el encendido también los registra el técnico.</div>
             </div>
 
             <div class="form-group">
-              <label class="form-label required">Accesorios Físicos Recibidos</label>
-              <input type="text" id="rec-accesorios" class="form-control" placeholder="Ej: Cargador original Lenovo 65W, cable de poder, bolso negro" required>
+              <label class="form-label required">Técnico que atenderá el equipo</label>
+              <select id="rec-tecnico" class="form-control" required>
+                <option value="">Seleccione un técnico...</option>
+              </select>
+              <div class="form-help">Solo ese técnico verá este equipo en su mesa de taller.</div>
             </div>
 
             <div class="form-group">
@@ -122,7 +125,7 @@
           <div><strong>Teléfono:</strong> <span id="t-tel">-</span></div>
           <div><strong>Equipo:</strong> <span id="t-equipo">-</span></div>
           <div><strong>Servicios:</strong> <span id="t-servicio">-</span></div>
-          <div><strong>Accesorios:</strong> <span id="t-acc">-</span></div>
+          <div><strong>Técnico asignado:</strong> <span id="t-tecnico">-</span></div>
           <div><strong>Inspección:</strong> <span id="t-obs">-</span></div>
         </div>
 
@@ -132,7 +135,7 @@
 
         <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem; justify-content: center;">
           <button class="btn btn-outline btn-sm" onclick="AppUtils.closeModal('ticket-modal')">Cerrar</button>
-          <a href="/recepcion/" class="btn btn-secondary btn-sm" onclick="location.reload()">Continuar en Mesón</a>
+          <a href="/recepcion/" class="btn btn-secondary btn-sm" onclick="location.reload()">Continuar en Recepción</a>
         </div>
       </div>
     </div>
@@ -147,6 +150,27 @@
     document.getElementById('footer-placeholder').innerHTML = AppUtils.renderFooter();
 
     let ordenSeleccionadaActual = null;
+    let tecnicosDisponibles = [];
+
+    // Técnicos activos a los que Recepción puede asignar el equipo
+    async function cargarTecnicos() {
+      try {
+        const r = await fetch('/api/tecnicos/');
+        tecnicosDisponibles = (await r.json()).tecnicos || [];
+      } catch (e) {
+        tecnicosDisponibles = [];
+      }
+      const select = document.getElementById('rec-tecnico');
+      tecnicosDisponibles.forEach(t => {
+        const op = document.createElement('option');
+        op.value = t.nombre;
+        op.textContent = t.nombre;
+        select.appendChild(op);
+      });
+      if (tecnicosDisponibles.length === 0) {
+        AppUtils.showToast('No hay técnicos activos: pide al administrador que los cree.', 'warning');
+      }
+    }
 
     async function cargarPreinscritosPendientes() {
       try {
@@ -281,8 +305,8 @@
       badgeCode.textContent = orden.etiquetaTaller;
 
       document.getElementById('selected-orden-id').value = orden.idOrden;
-      AppUtils.renderSelectorServicios('rec-servicio', orden.servicios || [orden.tipoServicio]);
-      document.getElementById('rec-accesorios').value = orden.dispositivo.accesorios || '';
+      document.getElementById('rec-servicios-texto').textContent = AppUtils.textoServicios(orden);
+      document.getElementById('rec-tecnico').value = '';
       document.getElementById('rec-inspeccion').value = orden.detalleInspeccionPrevia || '';
 
       document.getElementById('reception-form-card').scrollIntoView({ behavior: 'smooth' });
@@ -292,9 +316,8 @@
     function mostrarFichaSoloLectura(orden, contenedor) {
       const filas = [
         ['Estado', AppUtils.getStatusBadge(orden.estado)],
-        ['Servicios', esc(AppUtils.textoServicios(orden))],
+        ['Servicios', esc(AppUtils.textoServicios(orden)) + (orden.serviciosConfirmados ? ' <span style="color:var(--gris-medio);">(confirmados por el técnico)</span>' : ' <span style="color:var(--gris-medio);">(los confirma el técnico)</span>')],
         ['Encendido', orden.encendidoInicial === null ? 'Pendiente: lo verifica el técnico en taller' : AppUtils.textoEncendido(orden.encendidoInicial)],
-        ['Accesorios recibidos', esc(orden.dispositivo.accesorios || 'Sin accesorios')],
         ['Inspección visual previa', esc(orden.detalleInspeccionPrevia || 'Sin observaciones')],
         ['N° de serie', esc(orden.dispositivo.numeroSerie || 'Aún no registrado por el técnico')],
         ['Técnico asignado', esc(orden.tecnicoAsignado || 'Sin asignar')],
@@ -307,7 +330,45 @@
           <div style="display:grid; grid-template-columns:minmax(120px, 170px) 1fr; gap:0.45rem 0.85rem; font-size:0.85rem; align-items:start;">
             ${filas.map(([etiqueta, valor]) => `<div style="color:var(--gris-medio); font-weight:700;">${etiqueta}</div><div>${valor}</div>`).join('')}
           </div>
+          ${orden.estado === 'Recepcionado' ? `
+          <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px solid var(--border-card);">
+            <label class="form-label">Cambiar el técnico asignado</label>
+            <div style="display:flex; gap:0.5rem;">
+              <select id="cambio-tecnico" class="form-control"></select>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-cambiar-tecnico">Cambiar</button>
+            </div>
+            <div class="form-help">Se puede cambiar hasta que el técnico inicie el trabajo en taller.</div>
+          </div>` : ''}
         </div>`;
+
+      const cambio = contenedor.querySelector('#cambio-tecnico');
+      if (cambio) {
+        tecnicosDisponibles.forEach(t => {
+          const op = document.createElement('option');
+          op.value = t.nombre;
+          op.textContent = t.nombre;
+          op.selected = t.nombre === orden.tecnicoAsignado;
+          cambio.appendChild(op);
+        });
+        contenedor.querySelector('#btn-cambiar-tecnico').addEventListener('click', () => cambiarTecnico(orden.idOrden, cambio.value));
+      }
+    }
+
+    async function cambiarTecnico(ordenId, nombre) {
+      try {
+        const r = await fetch(`/api/ordenes/${ordenId}/`, {
+          method: 'POST',
+          headers: ClinicaAPI.cabeceras(),
+          body: JSON.stringify({ tecnicoAsignado: nombre })
+        });
+        const datos = await r.json();
+        if (!r.ok) throw new Error(datos.error || 'No se pudo cambiar el técnico.');
+        AppUtils.showToast(`Equipo asignado a ${nombre}.`, 'success');
+        seleccionarOrden(ordenId);
+        buscarTitular();
+      } catch (e) {
+        AppUtils.showToast(e.message, 'danger');
+      }
     }
 
     async function confirmarRecepcion(e) {
@@ -315,14 +376,12 @@
       if (!ordenSeleccionadaActual) return;
 
       const ordenId = ordenSeleccionadaActual.idOrden;
-      const accesorios = document.getElementById('rec-accesorios').value.trim();
       const inspeccion = document.getElementById('rec-inspeccion').value.trim();
-      const servicios = AppUtils.leerServicios('rec-servicio');
-      if (servicios.length === 0) {
-        AppUtils.showToast('Marque al menos un servicio.', 'warning');
+      const tecnico = document.getElementById('rec-tecnico').value;
+      if (!tecnico) {
+        AppUtils.showToast('Seleccione el técnico que atenderá el equipo.', 'warning');
         return;
       }
-      const servicio = servicios.join(' + ');
 
       try {
         const respuesta = await fetch(`/api/ordenes/${ordenId}/`, {
@@ -330,9 +389,8 @@
           headers: ClinicaAPI.cabeceras(),
           body: JSON.stringify({
             estado: 'Recepcionado',
-            servicios: servicios,
-            detalleInspeccionPrevia: inspeccion,
-            accesorios: accesorios
+            tecnicoAsignado: tecnico,
+            detalleInspeccionPrevia: inspeccion
           })
         });
 
@@ -348,8 +406,8 @@
         document.getElementById('t-prop').textContent = ordenSeleccionadaActual.propietario.nombre;
         document.getElementById('t-tel').textContent = ordenSeleccionadaActual.propietario.telefono;
         document.getElementById('t-equipo').textContent = `${ordenSeleccionadaActual.dispositivo.tipo} ${ordenSeleccionadaActual.dispositivo.marca}`;
-        document.getElementById('t-servicio').textContent = servicio;
-        document.getElementById('t-acc').textContent = accesorios;
+        document.getElementById('t-servicio').textContent = AppUtils.textoServicios(ordenSeleccionadaActual);
+        document.getElementById('t-tecnico').textContent = tecnico;
         document.getElementById('t-obs').textContent = inspeccion;
 
         AppUtils.openModal('ticket-modal');
@@ -366,13 +424,27 @@
       window.location.href = '/preinscripcion/';
     }
 
+    cargarTecnicos();
     cargarPreinscritosPendientes();
 
     // Si se llega desde el Registro Express (?q=RUT), se busca de inmediato al titular recién registrado
-    const consultaInicial = new URLSearchParams(window.location.search).get('q');
+    const parametros = new URLSearchParams(window.location.search);
+    const consultaInicial = parametros.get('q');
     if (consultaInicial) {
       document.getElementById('search-q').value = consultaInicial;
       buscarTitular();
+    }
+
+    // Si se llegó con ?orden=ID (por ejemplo desde el panel), se muestra al titular y se abre ese equipo
+    const idDirecto = Number(parametros.get('orden'));
+    if (idDirecto) {
+      (async () => {
+        const orden = await ClinicaAPI.getOrdenPorId(idDirecto);
+        if (!orden) return;
+        document.getElementById('search-q').value = orden.propietario.rut;
+        await buscarTitular();
+        seleccionarOrden(idDirecto);
+      })();
     }
   </script>
 </body>

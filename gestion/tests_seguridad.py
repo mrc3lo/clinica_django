@@ -39,7 +39,7 @@ class PruebasSeguridad(TestCase):
             self.assertEqual(anonimo.post(ruta, '{}', content_type=JSON).status_code, 401, ruta)
         tecnico = cliente_con_sesion('tecnico')
         self.assertEqual(tecnico.post('/api/ordenes/1/visto-bueno/', '{}', content_type=JSON).status_code, 403)
-        self.assertEqual(tecnico.post('/api/ordenes/1/entrega/', '{}', content_type=JSON).status_code, 403)
+        self.assertEqual(cliente_con_sesion('recepcion').post('/api/ordenes/1/entrega/', '{}', content_type=JSON).status_code, 403)
         self.assertEqual(tecnico.post('/api/restaurar-datos/', '{}', content_type=JSON).status_code, 403)
         self.assertEqual(tecnico.get('/api/metricas/').status_code, 403)
 
@@ -75,8 +75,10 @@ class PruebasSeguridad(TestCase):
         id_orden = admin.post('/api/ordenes/', datos_orden(), content_type=JSON).json()['orden']['idOrden']
         r = admin.post(f'/api/ordenes/{id_orden}/estado/', json.dumps({'estado': 'Inventado'}), content_type=JSON)
         self.assertEqual(r.status_code, 400)
-        recepcion = cliente_con_sesion('recepcion')
-        r = recepcion.post(f'/api/ordenes/{id_orden}/entrega/', json.dumps({'nota': 99}), content_type=JSON)
+        # El cierre ("Entregado Conforme") solo se registra desde Retiro y Cierre, donde se envía la encuesta
+        r = admin.post(f'/api/ordenes/{id_orden}/estado/', json.dumps({'estado': 'Entregado Conforme'}), content_type=JSON)
+        self.assertEqual(r.status_code, 400)
+        r = admin.post(f'/api/ordenes/{id_orden}/', json.dumps({'estado': 'Entregado Conforme'}), content_type=JSON)
         self.assertEqual(r.status_code, 400)
 
     def test_08_json_malformado_no_provoca_error_interno(self):
@@ -98,7 +100,7 @@ class PruebasSeguridad(TestCase):
         self.assertEqual(len(ordenes), 0)  # Preinscrito: aún no está disponible para el técnico
         admin = cliente_con_sesion('admin')
         id_orden = admin.get('/api/ordenes/').json()['ordenes'][0]['idOrden']
-        admin.post(f'/api/ordenes/{id_orden}/', json.dumps({'estado': 'Recepcionado'}), content_type=JSON)
+        admin.post(f'/api/ordenes/{id_orden}/', json.dumps({'estado': 'Recepcionado', 'tecnicoAsignado': 'Usuario tecnico'}), content_type=JSON)
         propietario = tecnico.get('/api/ordenes/').json()['ordenes'][0]['propietario']
         self.assertEqual(propietario['rut'], 'XX.XXX.XXX-1')
         self.assertNotIn('11.111.111', json.dumps(tecnico.get(f'/api/ordenes/{id_orden}/').json()))

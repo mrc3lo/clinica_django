@@ -7,9 +7,11 @@ y el manejo de sesiones estándar de Django (request.session).
 import json
 import logging
 import re
+import secrets
 import unicodedata
 from django.conf import settings
 from django.core.cache import cache
+from django.core.mail import send_mail
 from django.http import JsonResponse
 from django.utils import timezone
 from django.db import transaction
@@ -26,9 +28,11 @@ from gestion.models import (
     VistoBuenoDocente, 
     EvaluacionSatisfaccion,
     PlantillaChecklist,
+    EncuestaCliente,
     ESTADOS_ORDEN,
     TIPOS_DISPOSITIVO,
-    normalizar_servicios
+    normalizar_servicios,
+    normalizar_sintomas
 )
 from gestion.validadores import (
     validar_rut, formatear_rut, enmascarar_rut, validar_telefono, validar_correo,
@@ -109,18 +113,80 @@ def titular_coincide(propietario, texto):
 
 def orden_oculta_para_tecnico(usuario, orden):
     """
-    Un técnico solo ve las órdenes recepcionadas en espera y las que él mismo atiende.
-    Las de otros técnicos (en mantención, pausadas o terminadas) le quedan ocultas.
+    Recepción asigna cada equipo a un técnico: el técnico solo ve (y puede modificar) los equipos
+    que tiene asignados. Los de otros técnicos, o los que aún no tienen técnico, le quedan ocultos.
     """
     if not usuario or usuario.rol != 'tecnico':
-        return False
-    if orden.estado == 'Recepcionado':
         return False
     return (orden.tecnico_asignado or '').strip().lower() != usuario.nombre_completo.strip().lower()
 
 
 def respuesta_orden_ajena():
     return JsonResponse({'error': 'Esta orden está asignada a otro técnico.'}, status=403)
+
+
+def tecnico_existe(nombre):
+    """True si hay un técnico activo con ese nombre (Recepción solo puede asignar técnicos reales)."""
+    return Usuario.objects.filter(rol='tecnico', activo=True, nombre_completo=nombre).exists()
+
+
+# Estados en los que un equipo todavía "está en proceso" (aún no se entrega al cliente)
+ESTADOS_EN_PROCESO = ['Recepcionado', 'En Taller', 'Pausado', 'Listo para Entrega']
+
+
+def enmascarar_correo(correo):
+    usuario, _, dominio = (correo or '').partition('@')
+    return f'{usuario[:1]}***@{dominio}' if dominio else ''
+
+
+def gestionar_encuesta_al_cerrar(orden, request):
+    """
+    Se envía UNA sola encuesta por cliente, a su correo, cuando se cierra la ficha de su último equipo.
+    Si el cliente ya recibió su encuesta, o aún tiene otros equipos en proceso, no se envía otra.
+    Devuelve un resumen para mostrárselo al técnico.
+    """
+    propietario = orden.dispositivo.propietario
+    encuesta = getattr(propietario, 'encuesta', None)
+    if encuesta is not None and encuesta.estado_envio == 'Enviada':
+        return {'estado': 'Ya enviada', 'mensaje': 'Este cliente ya recibió su encuesta: no se envía otra.'}
+
+    otros = OrdenServicio.objects.filter(
+        dispositivo__propietario=propietario, estado__in=ESTADOS_EN_PROCESO).exclude(pk=orden.pk).count()
+    if otros:
+        return {'estado': 'Pendiente',
+                'mensaje': f'El cliente tiene {otros} equipo(s) más en proceso: la encuesta se enviará al cerrar el último.'}
+
+    if encuesta is None:
+        encuesta = EncuestaCliente(propietario=propietario, token=secrets.token_urlsafe(32))
+    enlace = request.build_absolute_uri(f'/encuesta/{encuesta.token}/')
+
+    if not propietario.correo:
+        encuesta.estado_envio = 'Sin correo'
+        encuesta.save()
+        return {'estado': 'Sin correo', 'mensaje': 'El cliente no tiene correo registrado: no se pudo enviar la encuesta.'}
+
+    primer_nombre = propietario.nombre_completo.split()[0] if propietario.nombre_completo else 'cliente'
+    cuerpo = (
+        f'Hola {primer_nombre},\n\n'
+        'Gracias por confiar en la Clínica del PC de INACAP, Sede San Pedro de la Paz. '
+        'Tu equipo ya fue entregado y nos gustaría conocer tu opinión.\n\n'
+        f'Responde esta breve encuesta (toma menos de un minuto):\n{enlace}\n\n'
+        'El enlace es personal y solo se puede usar una vez.\n\n'
+        'Equipo Clínica del PC INACAP'
+    )
+    try:
+        send_mail('Clínica del PC INACAP: cuéntanos cómo te fue', cuerpo, None, [propietario.correo], fail_silently=False)
+        encuesta.estado_envio = 'Enviada'
+        encuesta.enviada_en = timezone.now()
+        resultado = {'estado': 'Enviada', 'mensaje': f'Encuesta enviada al correo {enmascarar_correo(propietario.correo)}.'}
+    except Exception:
+        registro.exception('No se pudo enviar la encuesta de satisfacción')
+        encuesta.estado_envio = 'Error'
+        resultado = {'estado': 'Error', 'mensaje': 'No se pudo enviar el correo de la encuesta.'}
+    encuesta.save()
+    if settings.DEBUG:
+        resultado['enlace'] = enlace   # solo en modo desarrollo: permite abrir la encuesta en la demostración
+    return resultado
 
 
 def obtener_catalogo_para_servicios(servicios):
@@ -241,7 +307,7 @@ def api_iniciar_sesion(request):
 
             # Destino según su función:
             # - Docente y Administrador van al Panel Principal (Dashboard)
-            # - Recepción va al Mesón de entrada
+            # - Recepción va a su pantalla de recepción
             # - Técnico va directo a su mesa de Taller
             destinos = {
                 'admin': '/',
@@ -295,7 +361,7 @@ def api_usuario_actual(request):
 def api_propietarios(request):
     """
     GET y POST para la gestión de propietarios.
-    CONTROL DE ACCESO: contiene datos personales de terceros, por eso solo lo usa el Mesón de Recepción.
+    CONTROL DE ACCESO: contiene datos personales de terceros, por eso solo lo usa Recepción.
     """
     if request.method == 'GET':
         rut_buscar = request.GET.get('rut', '').strip()
@@ -363,7 +429,7 @@ def api_listar_o_crear_ordenes(request):
     """
     GET: Lista órdenes con filtros opcionales (requiere sesión iniciada).
     POST: Crea nueva orden. Es público solo para la pre-inscripción por QR (estado 'Preinscrito');
-          el personal autenticado puede registrar otros datos (registro express en mesón).
+          el personal autenticado puede registrar otros datos (registro express en recepción).
     """
     usuario = obtener_usuario_actual(request)
 
@@ -391,7 +457,7 @@ def api_listar_o_crear_ordenes(request):
         if filtro_q:
             ordenes = [o for o in ordenes if titular_coincide(o.dispositivo.propietario, filtro_q)]
 
-        # El técnico solo ve lo que está en espera y sus propios equipos
+        # El técnico solo ve los equipos que Recepción le asignó
         ordenes = [o for o in ordenes if not orden_oculta_para_tecnico(usuario, o)]
 
         return JsonResponse({'ordenes': [dic_orden(orden, usuario) for orden in ordenes]})
@@ -436,7 +502,6 @@ def api_listar_o_crear_ordenes(request):
                 marca = texto_seguro(datos.get('marca') or 'Genérico', MAX_TEXTO_CORTO)
                 modelo = texto_seguro(datos.get('modelo') or 'Estándar', MAX_TEXTO_CORTO)
                 numero_serie = texto_seguro(datos.get('numeroSerie'), 100)
-                accesorios = texto_seguro(datos.get('accesorios') or 'Sin accesorios')
 
                 dispositivo = Dispositivo.objects.create(
                     propietario=propietario,
@@ -444,8 +509,7 @@ def api_listar_o_crear_ordenes(request):
                     marca=marca,
                     modelo=modelo,
                     numero_serie=numero_serie,
-                    etiqueta_taller=etiqueta,
-                    accesorios=accesorios
+                    etiqueta_taller=etiqueta
                 )
 
                 servicios = servicios_desde_datos(datos)
@@ -509,44 +573,73 @@ def api_detalle_orden(request, orden_id):
     elif request.method in ['PUT', 'POST']:
         try:
             datos = leer_json(request)
+            es_tecnico_o_admin = usuario.rol in ('tecnico', 'admin')
             # Solo se aceptan estados que existen en el flujo
             if 'estado' in datos and datos['estado'] not in ESTADOS_VALIDOS:
                 return JsonResponse({'error': 'Estado de orden no válido.'}, status=400)
+            # El cierre (entregado) solo se registra desde Retiro y Cierre, porque ahí se envía la encuesta
+            if datos.get('estado') == 'Entregado Conforme':
+                return JsonResponse({'error': 'El cierre del equipo se registra desde Retiro y Cierre.'}, status=400)
             # Una orden solo se recepciona una vez: debe venir desde "Preinscrito"
             if datos.get('estado') == 'Recepcionado' and orden.estado != 'Preinscrito':
                 return JsonResponse({
                     'error': f'Esta orden ya fue recepcionada (estado actual: {orden.estado}).'
                 }, status=409)
+
+            # Técnico asignado: lo asigna Recepción al recepcionar y puede cambiarlo hasta que el equipo entre a taller
+            tecnico_final = orden.tecnico_asignado
+            if 'tecnicoAsignado' in datos and usuario.rol in ('recepcion', 'admin'):
+                nombre_tecnico = texto_seguro(datos['tecnicoAsignado'], 120)
+                if nombre_tecnico and not tecnico_existe(nombre_tecnico):
+                    return JsonResponse({'error': 'El técnico indicado no existe o no está activo.'}, status=400)
+                if usuario.rol == 'recepcion' and orden.estado not in ('Preinscrito', 'Recepcionado'):
+                    return JsonResponse({
+                        'error': 'El equipo ya está en taller: solo el administrador puede cambiar su técnico.'
+                    }, status=409)
+                tecnico_final = nombre_tecnico or None
+            if datos.get('estado') == 'Recepcionado' and not tecnico_final:
+                return JsonResponse({'error': 'Debe asignar un técnico para recepcionar el equipo.'}, status=400)
+            orden.tecnico_asignado = tecnico_final
+
             if 'estado' in datos:
                 orden.estado = datos['estado']
-            if 'tecnicoAsignado' in datos and usuario.rol != 'tecnico':
-                orden.tecnico_asignado = texto_seguro(datos['tecnicoAsignado'], 120) or None
             if 'encendidoInicial' in datos and (datos['encendidoInicial'] is None or isinstance(datos['encendidoInicial'], bool)):
                 orden.encendido_inicial = datos['encendidoInicial']
             if 'detalleInspeccionPrevia' in datos:
                 orden.detalle_inspeccion_previa = texto_seguro(datos['detalleInspeccionPrevia'])
-            servicios_cambiaron = False
-            if 'servicios' in datos or 'tipoServicio' in datos:
+
+            # Servicios: el cliente los elige al pre-inscribirse y el técnico los confirma junto a él en taller
+            checklist_cambia = False
+            if ('servicios' in datos or 'tipoServicio' in datos) and es_tecnico_o_admin:
                 nuevos = servicios_desde_datos(datos, por_defecto=orden.servicios)
-                servicios_cambiaron = nuevos != orden.servicios
+                checklist_cambia = nuevos != orden.servicios
                 orden.tipo_servicio = ', '.join(nuevos)
+            if 'serviciosConfirmados' in datos and es_tecnico_o_admin:
+                confirmados = datos['serviciosConfirmados'] is True
+                checklist_cambia = checklist_cambia or (confirmados and not orden.servicios_confirmados)
+                orden.servicios_confirmados = confirmados
+
+            # Toma de síntomas y sugerencias: las registra el técnico
+            if 'sintomas' in datos and es_tecnico_o_admin:
+                orden.sintomas = normalizar_sintomas(datos['sintomas'])
+            if 'sintomasDetalle' in datos and es_tecnico_o_admin:
+                orden.sintomas_detalle = texto_seguro(datos['sintomasDetalle'])
+            if 'sugerencias' in datos and es_tecnico_o_admin:
+                orden.sugerencias = texto_seguro(datos['sugerencias'])
+
             if 'fallaReportada' in datos:
                 orden.falla_reportada = texto_seguro(datos['fallaReportada'])
             if 'llamadaRealizada' in datos:
                 orden.llamada_realizada = datos['llamadaRealizada'] is True
 
-            # Datos del equipo: el número de serie lo registra el técnico en taller;
-            # los accesorios los registra recepción al recibir el equipo.
+            # El número de serie lo registra el técnico en taller
             dispositivo = orden.dispositivo
             if 'numeroSerie' in datos:
                 dispositivo.numero_serie = texto_seguro(datos['numeroSerie'], 100)
-            if 'accesorios' in datos:
-                dispositivo.accesorios = texto_seguro(datos['accesorios']) or 'Sin accesorios'
-            if 'numeroSerie' in datos or 'accesorios' in datos:
                 dispositivo.save()
 
             orden.save()
-            if servicios_cambiaron:
+            if checklist_cambia:
                 sincronizar_checklist(orden)
             return JsonResponse({
                 'mensaje': 'Orden actualizada correctamente',
@@ -576,10 +669,10 @@ def api_cambiar_estado_orden(request, orden_id):
             return JsonResponse({'error': 'Debe especificar el nuevo estado'}, status=400)
         if nuevo_estado not in ESTADOS_VALIDOS:
             return JsonResponse({'error': 'Estado de orden no válido.'}, status=400)
+        if nuevo_estado == 'Entregado Conforme':
+            return JsonResponse({'error': 'El cierre del equipo se registra desde Retiro y Cierre.'}, status=400)
 
         orden.estado = nuevo_estado
-        if nuevo_estado == 'Entregado Conforme' and not orden.fecha_cierre:
-            orden.fecha_cierre = timezone.now()
 
         if 'tecnicoAsignado' in datos:
             orden.tecnico_asignado = texto_seguro(datos['tecnicoAsignado'], 120) or None
@@ -738,11 +831,12 @@ def api_guardar_visto_bueno(request, orden_id):
         return error_interno('Error al guardar el visto bueno')
 
 
-@api_roles_permitidos(['recepcion'])
+@api_roles_permitidos(['tecnico'])
 def api_guardar_entrega(request, orden_id):
     """
-    POST: Registra la entrega final del equipo y la encuesta.
-    CONTROL DE ACCESO LOCAL: Exclusivo para Mesón de Recepción y Administrador.
+    POST: El técnico entrega el equipo y cierra la ficha (estado "Entregado Conforme").
+    Al cerrar, se envía al correo del cliente una encuesta de satisfacción (una sola por cliente).
+    CONTROL DE ACCESO: el técnico dueño del equipo y el Administrador.
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'Use POST'}, status=405)
@@ -750,16 +844,16 @@ def api_guardar_entrega(request, orden_id):
     usuario = obtener_usuario_actual(request)
 
     try:
-        orden = OrdenServicio.objects.get(id=orden_id)
-        datos = leer_json(request)
+        orden = OrdenServicio.objects.select_related('dispositivo', 'dispositivo__propietario').get(id=orden_id)
+        if orden_oculta_para_tecnico(usuario, orden):
+            return respuesta_orden_ajena()
+        if orden.estado != 'Listo para Entrega':
+            return JsonResponse({'error': 'El equipo solo se entrega cuando tiene el Visto Bueno del docente.'}, status=409)
 
-        try:
-            nota = int(datos.get('nota', 5))
-        except (TypeError, ValueError):
-            nota = 0
-        if not 1 <= nota <= 5:
-            return JsonResponse({'error': 'La nota de satisfacción debe estar entre 1 y 5.'}, status=400)
-        comentario = texto_seguro(datos.get('comentario'))
+        datos = leer_json(request)
+        if datos.get('pruebaOk') is not True:
+            return JsonResponse({'error': 'Debe confirmar la prueba de funcionamiento junto al cliente.'}, status=400)
+
         retirado_tercero = datos.get('retiradoPorTercero') is True
         nombre_tercero = texto_seguro(datos.get('nombreTercero'), MAX_NOMBRE)
         rut_tercero = texto_seguro(datos.get('rutTercero'), 20)
@@ -772,31 +866,71 @@ def api_guardar_entrega(request, orden_id):
         else:
             nombre_tercero, rut_tercero = '', ''
 
-        EvaluacionSatisfaccion.objects.update_or_create(
-            orden=orden,
-            defaults={
-                'nota': nota,
-                'comentario': comentario,
-                'retirado_por_tercero': retirado_tercero,
-                'nombre_tercero': nombre_tercero,
-                'rut_tercero': rut_tercero,
-                'fecha_evaluacion': timezone.now()
-            }
-        )
-
+        orden.retirado_por_tercero = retirado_tercero
+        orden.nombre_tercero = nombre_tercero
+        orden.rut_tercero = rut_tercero
         orden.estado = 'Entregado Conforme'
         orden.fecha_cierre = timezone.now()
         orden.save()
 
-        registro.info('Entrega registrada: orden=%s por=%s tercero=%s', orden.id, usuario, retirado_tercero)
+        resultado_encuesta = gestionar_encuesta_al_cerrar(orden, request)
+        registro.info('Entrega registrada: orden=%s por=%s tercero=%s encuesta=%s',
+                      orden.id, usuario, retirado_tercero, resultado_encuesta['estado'])
         return JsonResponse({
-            'mensaje': 'Entrega final registrada.',
-            'orden': dic_orden(orden, usuario)
+            'mensaje': 'Ficha cerrada: equipo entregado.',
+            'orden': dic_orden(orden, usuario),
+            'encuesta': resultado_encuesta
         })
     except OrdenServicio.DoesNotExist:
         return JsonResponse({'error': 'Orden no encontrada'}, status=404)
     except Exception:
         return error_interno('Error al registrar la entrega')
+
+
+@api_roles_permitidos(['recepcion'])
+def api_listar_tecnicos(request):
+    """GET: Técnicos activos, para que Recepción asigne el equipo a uno de ellos."""
+    tecnicos = Usuario.objects.filter(rol='tecnico', activo=True).order_by('nombre_completo')
+    return JsonResponse({'tecnicos': [{'nombre': t.nombre_completo} for t in tecnicos]})
+
+
+def api_encuesta_publica(request, token):
+    """
+    Encuesta de satisfacción del cliente, a la que llega desde el enlace de su correo (sin iniciar sesión).
+    GET: datos mínimos para mostrar la encuesta. POST: guarda la respuesta (una sola vez por cliente).
+    """
+    try:
+        encuesta = EncuestaCliente.objects.select_related('propietario').get(token=token)
+    except EncuestaCliente.DoesNotExist:
+        return JsonResponse({'error': 'El enlace de la encuesta no es válido.'}, status=404)
+
+    if request.method == 'GET':
+        equipos = OrdenServicio.objects.filter(dispositivo__propietario=encuesta.propietario, estado='Entregado Conforme')
+        nombre = encuesta.propietario.nombre_completo
+        return JsonResponse({
+            'nombre': nombre.split()[0] if nombre else '',
+            'respondida': encuesta.respondida_en is not None,
+            'equipos': [f'{o.dispositivo.tipo} {o.dispositivo.marca} {o.dispositivo.modelo}'.strip() for o in equipos],
+        })
+
+    if request.method == 'POST':
+        if encuesta.respondida_en is not None:
+            return JsonResponse({'error': 'Esta encuesta ya fue respondida. ¡Gracias!'}, status=409)
+        datos = leer_json(request)
+        try:
+            nota = int(datos.get('nota'))
+        except (TypeError, ValueError):
+            nota = 0
+        if not 1 <= nota <= 5:
+            return JsonResponse({'error': 'La nota de satisfacción debe estar entre 1 y 5.'}, status=400)
+        encuesta.nota = nota
+        encuesta.comentario = texto_seguro(datos.get('comentario'))
+        encuesta.respondida_en = timezone.now()
+        encuesta.save()
+        registro.info('Encuesta respondida: propietario=%s nota=%s', encuesta.propietario_id, nota)
+        return JsonResponse({'mensaje': '¡Gracias por responder nuestra encuesta!'})
+
+    return JsonResponse({'error': 'Método no soportado'}, status=405)
 
 
 # ==============================================================================
@@ -814,12 +948,10 @@ def api_obtener_metricas(request):
     entregados = OrdenServicio.objects.filter(estado='Entregado Conforme').count()
     custodia = OrdenServicio.objects.filter(estado='En Custodia').count()
 
-    encuestas = EvaluacionSatisfaccion.objects.all()
-    if encuestas.exists():
-        suma_notas = sum([e.nota for e in encuestas])
-        promedio_satisfaccion = round(suma_notas / encuestas.count(), 1)
-    else:
-        promedio_satisfaccion = 5.0
+    # Promedio de satisfacción: encuestas respondidas por los clientes (y evaluaciones antiguas)
+    notas = list(EvaluacionSatisfaccion.objects.values_list('nota', flat=True))
+    notas += list(EncuestaCliente.objects.filter(respondida_en__isnull=False).values_list('nota', flat=True))
+    promedio_satisfaccion = round(sum(notas) / len(notas), 1) if notas else 5.0
 
     servicios = {
         # Una orden con varios servicios cuenta una vez en cada uno
@@ -873,6 +1005,7 @@ def sembrar_datos_demo():
                 u.save()
 
             # 2. Limpiamos datos previos de demostración
+            EncuestaCliente.objects.all().delete()
             EvaluacionSatisfaccion.objects.all().delete()
             VistoBuenoDocente.objects.all().delete()
             ObservacionOrden.objects.all().delete()
@@ -911,8 +1044,7 @@ def sembrar_datos_demo():
                 marca="Lenovo",
                 modelo="IdeaPad 3 15ITL6",
                 numero_serie="PF29XKL9",
-                etiqueta_taller="CLI-PC-2026-0001",
-                accesorios="Cargador original Lenovo 65W"
+                etiqueta_taller="CLI-PC-2026-0001"
             )
             d2 = Dispositivo.objects.create(
                 propietario=p1,
@@ -920,8 +1052,7 @@ def sembrar_datos_demo():
                 marca="HP",
                 modelo="Pavilion x360",
                 numero_serie="CND918491J",
-                etiqueta_taller="CLI-PC-2026-0002",
-                accesorios="Sin cargador"
+                etiqueta_taller="CLI-PC-2026-0002"
             )
             d3 = Dispositivo.objects.create(
                 propietario=p2,
@@ -929,8 +1060,7 @@ def sembrar_datos_demo():
                 marca="HP",
                 modelo="24-df0014la",
                 numero_serie="8CC0210MQP",
-                etiqueta_taller="CLI-PC-2026-0003",
-                accesorios="Teclado y mouse USB HP"
+                etiqueta_taller="CLI-PC-2026-0003"
             )
             d4 = Dispositivo.objects.create(
                 propietario=p3,
@@ -938,8 +1068,7 @@ def sembrar_datos_demo():
                 marca="Asus",
                 modelo="TUF Gaming FX505",
                 numero_serie="L4NRCX0184",
-                etiqueta_taller="CLI-PC-2026-0004",
-                accesorios="Cargador de 150W Asus"
+                etiqueta_taller="CLI-PC-2026-0004"
             )
 
             # 5. Órdenes con estados
@@ -948,6 +1077,9 @@ def sembrar_datos_demo():
                 etiqueta_taller=d1.etiqueta_taller,
                 estado="En Taller",
                 tecnico_asignado="Matías Garrido",
+                servicios_confirmados=True,
+                sintomas=["Se calienta en exceso", "Ruidos o ventilador fuerte"],
+                sintomas_detalle="El ventilador suena fuerte desde hace semanas y se apaga al jugar.",
                 tipo_servicio="Mantención Física",
                 falla_reportada="Calienta en exceso y ventilador suena fuerte",
                 encendido_inicial=True,
@@ -978,6 +1110,8 @@ def sembrar_datos_demo():
                 etiqueta_taller=d3.etiqueta_taller,
                 estado="Listo para Entrega",
                 tecnico_asignado="Fernanda López",
+                servicios_confirmados=True,
+                sugerencias="Se recomienda ampliar la memoria RAM a 8 GB y mantener el antivirus activo.",
                 tipo_servicio="Mantención Lógica",
                 falla_reportada="Programas no abren y Windows desactualizado",
                 encendido_inicial=True,
@@ -1003,6 +1137,7 @@ def sembrar_datos_demo():
                 etiqueta_taller=d4.etiqueta_taller,
                 estado="Entregado Conforme",
                 tecnico_asignado="Ignacio Soto",
+                servicios_confirmados=True,
                 tipo_servicio="Formateo",
                 falla_reportada="Pantallazos azules tras actualización fallida",
                 encendido_inicial=True,
@@ -1028,6 +1163,25 @@ def sembrar_datos_demo():
                 nota=5,
                 comentario="Excelente servicio de los estudiantes, quedó impecable y muy rápido."
             )
+
+            d5 = Dispositivo.objects.create(
+                propietario=p2,
+                tipo="Notebook",
+                marca="Dell",
+                modelo="Inspiron 15",
+                etiqueta_taller="CLI-PC-2026-0005"
+            )
+            o5 = OrdenServicio.objects.create(
+                dispositivo=d5,
+                etiqueta_taller=d5.etiqueta_taller,
+                estado="Recepcionado",
+                tecnico_asignado="Matías Garrido",
+                tipo_servicio="Mantención Lógica",
+                falla_reportada="Se queda pegado al iniciar Windows y tiene muchos programas abiertos",
+                detalle_inspeccion_previa="Sin daños visibles en la carcasa."
+            )
+            for cod, desc in CATALOGO_CHECKLISTS['Mantención Lógica']:
+                ItemChecklist.objects.create(orden=o5, codigo_item=cod, descripcion=desc, resultado='PENDIENTE')
 
             return True, 'Base de datos poblada exitosamente con usuarios locales y órdenes de prueba.'
 

@@ -40,20 +40,20 @@ class PruebasPerfilTecnico(TestCase):
             r = publico.post('/api/ordenes/', json.dumps({
                 'consentimiento': True, 'rut': rut, 'nombre': f'Cliente {clave}', 'fallaReportada': 'x'}), content_type='application/json')
             self.ordenes[clave] = r.json()['orden']['idOrden']
-        OrdenServicio.objects.filter(id=self.ordenes['espera']).update(estado='Recepcionado')
+        OrdenServicio.objects.filter(id=self.ordenes['espera']).update(estado='Recepcionado', tecnico_asignado='Ana Técnica')
         OrdenServicio.objects.filter(id=self.ordenes['de_ana']).update(estado='En Taller', tecnico_asignado='Ana Técnica')
         OrdenServicio.objects.filter(id=self.ordenes['de_beto']).update(estado='Pausado', tecnico_asignado='Beto Técnico')
 
     def ids_visibles(self, cliente):
         return {o['idOrden'] for o in cliente.get('/api/ordenes/').json()['ordenes']}
 
-    def test_01_tecnico_solo_ve_en_espera_y_los_suyos(self):
+    def test_01_tecnico_solo_ve_los_equipos_que_recepcion_le_asigno(self):
         visibles = self.ids_visibles(sesion('tec_a'))
         self.assertEqual(visibles, {self.ordenes['espera'], self.ordenes['de_ana']})
 
     def test_02_otro_tecnico_ve_distinto(self):
         visibles = self.ids_visibles(sesion('tec_b'))
-        self.assertEqual(visibles, {self.ordenes['espera'], self.ordenes['de_beto']})
+        self.assertEqual(visibles, {self.ordenes['de_beto']})
 
     def test_03_docente_y_recepcion_siguen_viendo_todo(self):
         self.assertEqual(len(self.ids_visibles(sesion('doc'))), 4)
@@ -72,7 +72,7 @@ class PruebasPerfilTecnico(TestCase):
         # Tampoco puede ver una orden que aún no pasó por recepción
         self.assertEqual(ana.get(f"/api/ordenes/{self.ordenes['preinscrita']}/").status_code, 403)
 
-    def test_05_tomar_un_equipo_en_espera_lo_deja_a_su_nombre(self):
+    def test_05_iniciar_un_equipo_asignado_lo_deja_a_su_nombre(self):
         ana = sesion('tec_a')
         id_orden = self.ordenes['espera']
         # Aunque intente asignarlo a otra persona, queda a su propio nombre
@@ -81,7 +81,7 @@ class PruebasPerfilTecnico(TestCase):
                      content_type='application/json')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['orden']['tecnicoAsignado'], 'Ana Técnica')
-        # Ya no está en espera: Beto deja de verlo
+        # Beto nunca lo ve: está asignado a Ana
         self.assertNotIn(id_orden, self.ids_visibles(sesion('tec_b')))
 
     def test_06_falla_exige_motivo(self):
@@ -123,11 +123,14 @@ class PruebasPerfilTecnico(TestCase):
 
     def test_10_seccion_no_autorizada_devuelve_al_area_de_trabajo(self):
         tecnico = sesion('tec_a')
-        for ruta in ['/recepcion/', '/control-calidad/', '/entrega/', '/metricas/', '/administracion/']:
+        for ruta in ['/recepcion/', '/control-calidad/', '/metricas/', '/administracion/']:
             r = tecnico.get(ruta)
             self.assertEqual(r.status_code, 302, ruta)
             self.assertEqual(r.url, '/taller/?aviso=sin-acceso', ruta)
-        # Recepción vuelve al mesón y docente a su panel
+        # Recepción no entra a Retiro y Cierre (lo hace el técnico); vuelve a recepción
+        self.assertEqual(sesion('rec').get('/entrega/').url, '/recepcion/?aviso=sin-acceso')
+        # El técnico sí entra a Retiro y Cierre
+        self.assertEqual(tecnico.get('/entrega/').status_code, 200)
         self.assertEqual(sesion('rec').get('/taller/').url, '/recepcion/?aviso=sin-acceso')
         self.assertEqual(sesion('doc').get('/entrega/').url, '/?aviso=sin-acceso')
 
@@ -146,4 +149,5 @@ class PruebasPerfilTecnico(TestCase):
         for o in ordenes:
             if o['tecnicoAsignado']:
                 por_estudiante.setdefault(o['tecnicoAsignado'], []).append(o['idOrden'])
-        self.assertEqual(por_estudiante, {'Ana Técnica': [self.ordenes['de_ana']], 'Beto Técnico': [self.ordenes['de_beto']]})
+        self.assertEqual({k: sorted(v) for k, v in por_estudiante.items()},
+                         {'Ana Técnica': sorted([self.ordenes['de_ana'], self.ordenes['espera']]), 'Beto Técnico': [self.ordenes['de_beto']]})

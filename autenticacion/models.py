@@ -11,7 +11,7 @@ from django.contrib.auth.hashers import make_password, check_password
 ROLES_USUARIO = [
     ('admin', 'Administrador General'),
     ('docente', 'Docente Supervisor'),
-    ('recepcion', 'Mesón de Recepción y Atención'),
+    ('recepcion', 'Recepción y Atención'),
     ('tecnico', 'Estudiante Técnico de Taller'),
 ]
 

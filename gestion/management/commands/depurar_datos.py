@@ -18,7 +18,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from gestion.models import Propietario, OrdenServicio, EvaluacionSatisfaccion
+from gestion.models import Propietario, OrdenServicio, EvaluacionSatisfaccion, EncuestaCliente
 
 registro = logging.getLogger('clinica')
 PREFIJO_ANONIMO = 'ELIMINADO-'
@@ -50,6 +50,8 @@ def anonimizar(propietario):
     """Borra los datos personales del titular y de los terceros que retiraron sus equipos."""
     EvaluacionSatisfaccion.objects.filter(orden__dispositivo__propietario=propietario).update(
         nombre_tercero='', rut_tercero='', comentario='')
+    OrdenServicio.objects.filter(dispositivo__propietario=propietario).update(nombre_tercero='', rut_tercero='')
+    EncuestaCliente.objects.filter(propietario=propietario).update(comentario='')
     propietario.rut = f'{PREFIJO_ANONIMO}{propietario.pk}'
     propietario.nombre_completo = 'Titular eliminado'
     propietario.telefono = ''

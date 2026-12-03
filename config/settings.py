@@ -158,3 +158,17 @@ LOGIN_URL = '/login/'
 
 # Clave primaria por defecto para los modelos
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ==============================================================================
+# CORREO (encuesta de satisfacción al cliente)
+# ==============================================================================
+# Por defecto (desarrollo) el correo se imprime en la consola del servidor, sin enviar nada real.
+# Para enviar de verdad, definir CLINICA_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+# y las variables CLINICA_EMAIL_* (ver .env.example).
+EMAIL_BACKEND = os.environ.get('CLINICA_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = os.environ.get('CLINICA_EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('CLINICA_EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('CLINICA_EMAIL_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('CLINICA_EMAIL_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('CLINICA_EMAIL_TLS', '1') == '1'
+DEFAULT_FROM_EMAIL = os.environ.get('CLINICA_EMAIL_FROM', 'Clínica del PC INACAP <no-responder@clinica.local>')

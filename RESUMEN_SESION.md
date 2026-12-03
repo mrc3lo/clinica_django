@@ -19,7 +19,7 @@ Se ha implementado con éxito el prototipo real en **Django** con arquitectura p
 2. **Control de Acceso por Roles (RBAC) y Redirecciones Inteligentes:**
    - **Administrador (`admin`):** Acceso universal a todos los módulos.
    - **Docente Supervisor (`docente`):** Acceso exclusivo al **Panel Principal (`/`)**, Supervisión de Taller, Control de Calidad (firma de Visto Bueno) y Métricas.
-   - **Mesón de Recepción (`recepcion`):** Acceso a Mesón (recepción de equipos) y Entrega (retiro con encuesta). No tiene acceso al Panel; al ingresar a `/` o loguearse, el sistema lo redirige automáticamente a `/recepcion/`.
+   - **Recepción (`recepcion`):** Acceso a Recepción (recepción de equipos) y Entrega (retiro con encuesta). No tiene acceso al Panel; al ingresar a `/` o loguearse, el sistema lo redirige automáticamente a `/recepcion/`.
    - **Alumno Técnico (`tecnico`):** Confinado exclusivamente a su **Mesa de Taller (`/taller/`)**. No tiene acceso a pre-inscripción ni al Panel Principal (ambos lo redirigen a `/taller/`). No puede firmar vistos buenos.
 
 3. **Diseño Visual Institucional INACAP:**
@@ -42,7 +42,7 @@ La base de datos SQLite local ya se encuentra poblada con los usuarios y datos d
 | :--- | :--- | :--- | :--- | :--- |
 | **Administrador** | `admin` | `admin123` | `/` (Panel Principal) | Acceso total a los 9 pasos y métricas |
 | **Docente Supervisor** | `docente` | `docente123` | `/` (Panel Principal) | Panel, Supervisión, Calidad (V°B°), Métricas |
-| **Mesón de Recepción** | `recepcion` | `recepcion123` | `/recepcion/` | Búsqueda por RUT, Ficha de ingreso, Entrega |
+| **Recepción** | `recepcion` | `recepcion123` | `/recepcion/` | Búsqueda por RUT, Ficha de ingreso, Entrega |
 | **Alumno Técnico** | `tecnico1` | `tecnico123` | `/taller/` | Mesa de taller, Checklists técnicos, Bitácora |
 
 *(También existe `tecnico2` con clave `tecnico123` para probar cambios de turno en taller).*
@@ -119,7 +119,7 @@ clinica_del_pc/clinica_django/
     ├── login.html                     # Acceso al sistema
     ├── index.html                     # Panel de Control (Docente y Admin)
     ├── preinscripcion.html            # Paso 1: Registro QR comunitario
-    ├── recepcion.html                 # Pasos 2-3: Mesón y constatación inicial
+    ├── recepcion.html                 # Pasos 2-3: Recepción y constatación inicial
     ├── taller.html                    # Pasos 4-5: Mesa técnica y checklists
     ├── control_calidad.html           # Paso 6: Visto Bueno del Docente
     ├── entrega.html                   # Pasos 7-9: Retiro, comprobación y encuesta
@@ -133,9 +133,9 @@ clinica_del_pc/clinica_django/
 
 Se ejecutó la suite `python3 manage.py test`:
 - `test_01_administrador_acceso_total`: **OK** (Admin tiene acceso 200 a todas las vistas).
-- `test_02_tecnico_acceso_restringido`: **OK** (Taller 200; Panel y Preinscripción redirigen 302 a Taller; Mesón, Calidad y Entrega retornan 403).
-- `test_03_recepcion_acceso_restringido`: **OK** (Mesón y Entrega 200; Panel redirige 302 a Mesón; Taller, Calidad y Métricas retornan 403).
-- `test_04_docente_acceso_restringido`: **OK** (Panel, Calidad, Métricas y Taller 200; Mesón y Entrega retornan 403).
+- `test_02_tecnico_acceso_restringido`: **OK** (Taller 200; Panel y Preinscripción redirigen 302 a Taller; Recepción, Calidad y Entrega retornan 403).
+- `test_03_recepcion_acceso_restringido`: **OK** (Recepción y Entrega 200; Panel redirige 302 a Recepción; Taller, Calidad y Métricas retornan 403).
+- `test_04_docente_acceso_restringido`: **OK** (Panel, Calidad, Métricas y Taller 200; Recepción y Entrega retornan 403).
 - `test_05_api_seguridad_visto_bueno`: **OK** (Técnico rechazado con 403 al intentar firmar V°B°; Docente aceptado con 200).
 - `test_06_login_api_local`: **OK** (Autenticación contra tabla propia SQLite).
 

@@ -11,15 +11,15 @@
 
 El sistema implementa una **matriz de permisos estricta** según el documento de levantamiento y diseño del proyecto:
 
-| Módulo / Ruta | Paso Operativo | Administrador (`admin`) | Docente Supervisor (`docente`) | Mesón Recepción (`recepcion`) | Alumno Técnico (`tecnico1`) | Público General |
+| Módulo / Ruta | Paso Operativo | Administrador (`admin`) | Docente Supervisor (`docente`) | Recepción (`recepcion`) | Alumno Técnico (`tecnico1`) | Público General |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Pre-inscripción** (`/preinscripcion/`) | Paso 1 (QR) | ✅ | 🔄 *(Va a Panel)* | 🔄 *(Va a Mesón)* | ❌ *(Redirige a Taller)* | ✅ *(Sin Login)* |
-| **Mesón de Recepción** (`/recepcion/`) | Pasos 2 y 3 | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Pre-inscripción** (`/preinscripcion/`) | Paso 1 (QR) | ✅ | 🔄 *(Va a Panel)* | 🔄 *(Va a Recepción)* | ❌ *(Redirige a Taller)* | ✅ *(Sin Login)* |
+| **Recepción** (`/recepcion/`) | Paso 2 (asigna al técnico) | ✅ | ❌ | ✅ | ❌ | ❌ |
 | **Mesa de Taller** (`/taller/`) | Pasos 3 a 5 | ✅ | ❌ | ❌ | ✅ | ❌ |
 | **Control de Calidad** (`/control-calidad/`) | Paso 6 (V°B°) | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **Retiro y Entrega** (`/entrega/`) | Pasos 7, 8 y 9 | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Retiro y Cierre** (`/entrega/`) | Pasos 7, 8 y 9 | ✅ | ❌ | ❌ | ✅ | ❌ |
 | **Métricas y Reportes** (`/metricas/`) | Transversal | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **Panel de Control** (`/`) | General | ✅ | ✅ *(Exclusivo)* | 🔄 *(Va a Mesón)* | 🔄 *(Va a Taller)* | ❌ |
+| **Panel de Control** (`/`) | General | ✅ | ✅ *(Exclusivo)* | 🔄 *(Va a Recepción)* | 🔄 *(Va a Taller)* | ❌ |
 
 ### ¿Cómo funciona la seguridad?
 1. **Autenticación Local Propia:** No depende de `django.contrib.admin` ni de `auth.User`. Se utiliza la tabla propia `Usuario` en SQLite y el almacenamiento directo en `request.session`.
@@ -78,7 +78,7 @@ clinica_django/
     ├── acceso_denegado.html           # Pantalla 403 amigable para roles no autorizados
     ├── index.html                     # Panel de control con tarjetas habilitadas según rol
     ├── preinscripcion.html            # Portal público móvil para escanear QR (Paso 1)
-    ├── recepcion.html                 # Mesón de entrada (Pasos 2-3) [Recepción y Admin]
+    ├── recepcion.html                 # Recepción de entrada (Pasos 2-3) [Recepción y Admin]
     ├── taller.html                    # Tablero Kanban (Pasos 4-5) [Técnico, Docente y Admin]
     ├── control_calidad.html           # Certificación Docente (Paso 6) [Docente y Admin]
     ├── entrega.html                   # Retiro y Encuesta (Pasos 7-9) [Recepción y Admin]
@@ -108,7 +108,7 @@ Abre en tu navegador:
 | :--- | :--- | :--- | :--- |
 | **Administrador** | `admin` | `admin123` | **Acceso total a todo el sistema y al panel `/admin/`** |
 | **Docente Supervisor** | `docente` | `docente123` | **Control de Calidad (V°B°), Métricas, Taller y Dashboard** |
-| **Mesón de Recepción** | `recepcion` | `recepcion123` | **Mesón de Recepción, Retiro/Entrega y Dashboard** |
+| **Recepción** | `recepcion` | `recepcion123` | **Recepción, Retiro/Entrega y Dashboard** |
 | **Alumno Técnico** | `tecnico1` | `tecnico123` | **Mesa de Trabajo en Taller y Checklists únicamente** |
 
 ---
@@ -136,18 +136,29 @@ Ruta: `/administracion/` (menú **Administración**).
 
 Instalación rápida: `pip install -r requirements.txt`, luego `python manage.py migrate` y `python manage.py poblar_datos`.
 
-## 🔧 7. Perfil Técnico, Recepción y Taller (reglas vigentes)
+## 🔧 7. Flujo de trabajo vigente (Recepción → Técnico → Docente → Técnico)
 
-- **Recepción** registra accesorios e inspección visual. **No** verifica el encendido ni pide número de serie: eso lo hace el técnico.
-- **Una orden se recepciona una sola vez.** Después, la ficha del mesón queda en solo lectura.
-- **Técnico:** ve solo los equipos *recepcionados en espera* y los que él mismo atiende ("Mis equipos atendidos"). No ve los de otros técnicos. Al tomar un equipo queda asignado a su nombre.
-- En taller el técnico verifica **si el equipo enciende**, registra el **número de serie** y completa el checklist. Si un punto **falla**, debe escribir **por qué falló**.
-- La **bitácora** es un resumen automático (equipo, técnico, serie, encendido, checklist, fallas con su motivo y eventos de pausa/envío a V°B°), no notas manuales.
-- Al enviar a V°B° docente, el técnico permanece en su mesa de taller.
+1. **Pre-inscripción (cliente o Recepción en Registro Express):** datos del titular y del equipo, los **servicios que solicita** y la falla que observa. No se piden accesorios.
+2. **Recepción:** inspección visual del equipo y **asignación del técnico** (obligatoria; se puede cambiar hasta que el técnico inicie). Una orden se recepciona una sola vez.
+3. **Técnico (solo ve los equipos que Recepción le asignó):**
+   - ve la **observación del cliente** (falla reportada),
+   - verifica **si el equipo enciende** y registra el **número de serie**,
+   - hace la **toma de síntomas** (lista de síntomas frecuentes + texto libre),
+   - **confirma los servicios con el cliente** (puede ajustarlos): recién ahí se habilita el checklist,
+   - completa el **checklist** (si un punto falla debe indicar por qué),
+   - deja **sugerencias** para el cliente y la **bitácora** se arma sola como resumen,
+   - envía a V°B° docente.
+4. **Docente:** certifica (V°B°) y puede revisar los equipos de cada estudiante.
+5. **Retiro y cierre (técnico):** llamada al cliente, prueba junto a él, retiro por terceros y **cierre de la ficha** (estado "Entregado Conforme"). El cierre solo se registra aquí.
+6. **Encuesta de satisfacción:** al cerrar la ficha se envía **al correo del cliente** (una sola por cliente, cuando cierra su último equipo en proceso). El cliente responde desde un enlace personal (`/encuesta/<código>/`), sin iniciar sesión, y solo una vez.
+
+**Correo:** en desarrollo el correo se imprime en la consola del servidor (y el modal de cierre muestra el enlace de la encuesta para la demostración). Para enviar correos reales configurar las variables `CLINICA_EMAIL_*` (ver `.env.example`).
+
+**Menú:** barra lateral izquierda fija; en pantallas angostas se pliega a un botón de menú.
 
 ## 🎓 8. Perfil Docente
 
-El docente solo ve **Panel**, **V°B° Calidad**, **Estudiantes** y **Métricas**. En **Estudiantes** (`/estudiantes/`) revisa los equipos que atendió cada estudiante técnico, con su estado, fallas y bitácora. No accede a Pre-inscripción, Mesón de Recepción, Taller ni Retiro y Cierre (este último es del mesón de recepción: llamada al titular, prueba de entrega y encuesta). Su panel muestra únicamente los módulos que le corresponden.
+El docente solo ve **Panel**, **V°B° Calidad**, **Estudiantes** y **Métricas**. En **Estudiantes** (`/estudiantes/`) revisa los equipos que atendió cada estudiante técnico, con su estado, fallas y bitácora. No accede a Pre-inscripción, Recepción, Taller ni Retiro y Cierre (este último es drecepción de recepción: llamada al titular, prueba de entrega y encuesta). Su panel muestra únicamente los módulos que le corresponden.
 
 
 ## 🛡️ 9. Seguridad (OWASP Top 10)

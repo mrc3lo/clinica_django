@@ -10,7 +10,7 @@ from django.utils import timezone
 # Estados por los que pasa un equipo en la Clínica del PC
 ESTADOS_ORDEN = [
     ('Preinscrito', 'Pre-inscrito (QR)'),
-    ('Recepcionado', 'Recepcionado Mesón'),
+    ('Recepcionado', 'Recepcionado'),
     ('En Taller', 'En Taller Técnico'),
     ('Pausado', 'Pausado / Traspaso'),
     ('Listo para Entrega', 'Listo para Entrega'),
@@ -37,6 +37,31 @@ def normalizar_servicios(valor):
         valor = [v.strip() for v in valor.split(',')]
     valor = set(valor or [])
     return [s for s in SERVICIOS_VALIDOS if s in valor]
+
+
+# Síntomas frecuentes que el técnico puede marcar al "tomar los síntomas" del equipo
+SINTOMAS_COMUNES = [
+    'No enciende',
+    'Enciende pero no da imagen',
+    'Muy lento',
+    'Se calienta en exceso',
+    'Ruidos o ventilador fuerte',
+    'Se apaga o reinicia solo',
+    'Pantalla con fallas',
+    'Teclado o touchpad con fallas',
+    'Batería no carga o dura poco',
+    'Sin internet o WiFi',
+    'Virus o publicidad emergente',
+    'Pantallazo azul o errores del sistema',
+    'Almacenamiento lleno',
+    'Puertos USB no funcionan',
+]
+
+
+def normalizar_sintomas(valor):
+    """Deja solo los síntomas de la lista oficial, sin repetir y en el orden del catálogo."""
+    elegidos = set(valor) if isinstance(valor, (list, tuple, set)) else set()
+    return [s for s in SINTOMAS_COMUNES if s in elegidos]
 
 
 # Tipos de dispositivos soportados
@@ -103,7 +128,6 @@ class Dispositivo(models.Model):
     modelo = models.CharField(max_length=100, verbose_name="Modelo")
     numero_serie = models.CharField(max_length=100, blank=True, default='', verbose_name="Número de Serie")
     etiqueta_taller = models.CharField(max_length=50, unique=True, verbose_name="Etiqueta / Código de Taller")
-    accesorios = models.TextField(blank=True, default='Sin accesorios', verbose_name="Accesorios Recibidos")
     fecha_registro = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Registro")
 
     def __str__(self):
@@ -119,7 +143,6 @@ class Dispositivo(models.Model):
             'modelo': self.modelo,
             'numeroSerie': self.numero_serie,
             'etiquetaTaller': self.etiqueta_taller,
-            'accesorios': self.accesorios,
         }
 
 
@@ -169,6 +192,21 @@ class OrdenServicio(models.Model):
     fecha_cierre = models.DateTimeField(blank=True, null=True, verbose_name="Fecha de Cierre y Retiro")
     llamada_realizada = models.BooleanField(default=False, verbose_name="Aviso Telefónico de Retiro")
 
+    # El cliente elige los servicios al pre-inscribirse; el técnico los confirma junto al cliente en taller
+    servicios_confirmados = models.BooleanField(default=False, verbose_name="Servicios confirmados por el técnico")
+
+    # Toma de síntomas (técnico): síntomas marcados de la lista y detalle en texto libre
+    sintomas = models.JSONField(default=list, blank=True, verbose_name="Síntomas observados")
+    sintomas_detalle = models.TextField(blank=True, default='', verbose_name="Detalle de los síntomas")
+
+    # Sugerencias del técnico para el cliente, una vez verificado el equipo
+    sugerencias = models.TextField(blank=True, default='', verbose_name="Sugerencias post verificación técnica")
+
+    # Retiro del equipo (lo registra el técnico al cerrar la ficha)
+    retirado_por_tercero = models.BooleanField(default=False, verbose_name="¿Fue retirado por un tercero?")
+    nombre_tercero = models.CharField(max_length=120, blank=True, default='', verbose_name="Nombre del Tercero")
+    rut_tercero = models.CharField(max_length=20, blank=True, default='', verbose_name="RUT del Tercero")
+
     def __str__(self):
         return f"Orden #{self.id} — {self.etiqueta_taller} ({self.estado})"
 
@@ -212,20 +250,32 @@ class OrdenServicio(models.Model):
                 'comentario': vb.comentario,
             }
 
-        # Obtenemos la encuesta de satisfacción si existe
+        propietario = self.dispositivo.propietario
+
+        # Encuesta de satisfacción: hay una sola por cliente (se envía a su correo al cerrar la ficha).
+        # Las evaluaciones antiguas, registradas por orden, se siguen mostrando.
         datos_encuesta = None
-        if hasattr(self, 'evaluacion'):
+        estado_encuesta = None
+        encuesta_cliente = getattr(propietario, 'encuesta', None)
+        if encuesta_cliente is not None and encuesta_cliente.respondida_en:
+            datos_encuesta = {
+                'nota': encuesta_cliente.nota,
+                'comentario': encuesta_cliente.comentario,
+                'fecha': encuesta_cliente.respondida_en.strftime('%Y-%m-%d %H:%M'),
+            }
+        elif hasattr(self, 'evaluacion'):
             ev = self.evaluacion
             datos_encuesta = {
                 'nota': ev.nota,
                 'comentario': ev.comentario,
-                'retiradoPorTercero': ev.retirado_por_tercero,
-                'nombreTercero': ev.nombre_tercero,
-                'rutTercero': ev.rut_tercero,
                 'fecha': ev.fecha_evaluacion.strftime('%Y-%m-%d %H:%M') if ev.fecha_evaluacion else '',
             }
-
-        propietario = self.dispositivo.propietario
+        if datos_encuesta:
+            estado_encuesta = 'Respondida'
+        elif encuesta_cliente is not None:
+            estado_encuesta = encuesta_cliente.estado_envio     # Enviada / Sin correo / Error
+        elif self.estado == 'Entregado Conforme':
+            estado_encuesta = 'Pendiente'                       # se envía al cerrar el último equipo del cliente
 
         return {
             'idOrden': self.id,
@@ -247,13 +297,23 @@ class OrdenServicio(models.Model):
             # Alerta para el docente: un técnico reportó un posible contenido ilegal en el equipo
             'hallazgoLegal': any(o['texto'].startswith('[HALLAZGO LEGAL]') for o in lista_observaciones),
             'encuesta': datos_encuesta,
+            'encuestaEstado': estado_encuesta,
+            # Toma de síntomas, confirmación de servicios, sugerencias y retiro
+            'serviciosConfirmados': self.servicios_confirmados,
+            'sintomas': self.sintomas or [],
+            'sintomasDetalle': self.sintomas_detalle,
+            'sugerencias': self.sugerencias,
+            'retiro': {
+                'terceroRetira': self.retirado_por_tercero,
+                'nombreTercero': self.nombre_tercero,
+                'rutTercero': self.rut_tercero,
+            },
             # Datos aplanados útiles para las tablas y tarjetas del frontend
             'dispositivo': {
                 'tipo': self.dispositivo.tipo,
                 'marca': self.dispositivo.marca,
                 'modelo': self.dispositivo.modelo,
                 'numeroSerie': self.dispositivo.numero_serie,
-                'accesorios': self.dispositivo.accesorios,
             },
             'propietario': {
                 'rut': propietario.rut,
@@ -369,3 +429,26 @@ class EvaluacionSatisfaccion(models.Model):
 
     def __str__(self):
         return f"Nota: {self.nota}/5 ({self.orden.etiqueta_taller})"
+
+
+class EncuestaCliente(models.Model):
+    """
+    Encuesta de satisfacción: se envía UNA sola vez por cliente, al correo registrado, cuando el técnico
+    cierra la ficha de su último equipo. El cliente la responde desde un enlace único (sin iniciar sesión).
+    """
+    ESTADOS_ENVIO = [
+        ('Enviada', 'Enviada al correo'),
+        ('Sin correo', 'El cliente no tiene correo registrado'),
+        ('Error', 'No se pudo enviar el correo'),
+    ]
+    propietario = models.OneToOneField(Propietario, on_delete=models.CASCADE, related_name='encuesta')
+    token = models.CharField(max_length=64, unique=True, verbose_name="Código del enlace")
+    estado_envio = models.CharField(max_length=20, choices=ESTADOS_ENVIO, default='Enviada')
+    creada_en = models.DateTimeField(auto_now_add=True)
+    enviada_en = models.DateTimeField(null=True, blank=True)
+    respondida_en = models.DateTimeField(null=True, blank=True)
+    nota = models.IntegerField(null=True, blank=True, verbose_name="Calificación (1 a 5 estrellas)")
+    comentario = models.TextField(blank=True, default='', verbose_name="Opinión del cliente")
+
+    def __str__(self):
+        return f"Encuesta de {self.propietario_id} ({self.estado_envio})"

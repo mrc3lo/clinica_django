@@ -14,21 +14,21 @@
   <main class="main-content">
     <div class="page-header">
       <div>
-        <div class="step-indicator">Pasos 07, 08 y 09 • Mesón de Retiro y Despacho</div>
-        <h1 class="page-title">Coordinación, Entrega y Cierre de Atención</h1>
-        <p class="page-subtitle">Llamada telefónica, prueba conjunta presencial, control de terceros y encuesta de satisfacción.</p>
+        <div class="step-indicator">Pasos 07 a 09 • Retiro y Cierre</div>
+        <h1 class="page-title">Retiro y Cierre de Fichas</h1>
+        <p class="page-subtitle">Llama al cliente, prueba el equipo junto a él, registra quién lo retira y cierra la ficha. La encuesta de satisfacción se envía al correo del cliente.</p>
       </div>
       <div>
-        <button class="btn btn-outline btn-sm" onclick="conmutarRezagadosACustodia()">
+        <button class="btn btn-outline btn-sm" id="btn-custodia" style="display:none;" onclick="conmutarRezagadosACustodia()">
           Conmutar No Retirados a Custodia
         </button>
       </div>
     </div>
 
-    <!-- Lista de Órdenes Listas para Entrega -->
+    <!-- Equipos listos para entrega -->
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">Equipos Disponibles para Entrega (V°B° Aprobado)</h2>
+        <h2 class="card-title">Equipos Listos para Entrega (V°B° Aprobado)</h2>
         <span class="badge badge-listo" id="badge-listos">0 listos</span>
       </div>
 
@@ -38,26 +38,21 @@
             <tr>
               <th>N° Orden</th>
               <th>Dispositivo</th>
-              <th>Propietario / Teléfono</th>
-              <th>Servicio Realizado</th>
-              <th>Paso 07: Llamada</th>
-              <th>Estado</th>
-              <th>Acción de Entrega</th>
+              <th>Titular</th>
+              <th>Servicios</th>
+              <th>Llamada al Cliente</th>
+              <th style="text-align:right;">Acción</th>
             </tr>
           </thead>
-          <tbody id="entrega-tbody">
-            <tr>
-              <td colspan="7" style="text-align:center; padding:2rem; color:var(--gris-medio);">Cargando equipos listos desde la base de datos...</td>
-            </tr>
-          </tbody>
+          <tbody id="entrega-tbody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- Historial de Órdenes Cerradas / Custodia -->
-    <div class="card">
+    <!-- Historial -->
+    <div class="card" style="margin-top: 1.5rem;">
       <div class="card-header">
-        <h2 class="card-title">Historial de Órdenes Finalizadas y en Custodia</h2>
+        <h2 class="card-title">Fichas Cerradas y Equipos en Custodia</h2>
       </div>
       <div class="table-responsive">
         <table class="table">
@@ -66,26 +61,24 @@
               <th>N° Orden</th>
               <th>Dispositivo</th>
               <th>Titular</th>
-              <th>Fecha Cierre</th>
-              <th>Evaluación</th>
-              <th>Estado Final</th>
+              <th>Cierre</th>
+              <th>Encuesta</th>
+              <th>Estado</th>
             </tr>
           </thead>
-          <tbody id="cerradas-tbody">
-            <!-- Dinámico -->
-          </tbody>
+          <tbody id="cerradas-tbody"></tbody>
         </table>
       </div>
     </div>
   </main>
 
-  <!-- Modal Entrega, Prueba Conjunta y Encuesta (Paso 8 y 9) -->
+  <!-- Entrega y cierre de la ficha -->
   <div class="modal-overlay" id="modal-entrega">
-    <div class="modal-content" style="max-width: 650px;">
+    <div class="modal-content" style="max-width: 660px;">
       <div class="modal-header">
         <div>
           <span class="kanban-code" id="ent-code">CLI-PC-2026-XXXX</span>
-          <h3 class="modal-title" style="margin-top: 0.35rem;">Entrega Presencial y Encuesta (Pasos 08 y 09)</h3>
+          <h3 class="modal-title" style="margin-top: 0.35rem;">Entrega y Cierre de la Ficha</h3>
           <div id="ent-titular-info" style="font-size: 0.85rem; color: var(--gris-medio);">-</div>
         </div>
         <button class="modal-close" onclick="AppUtils.closeModal('modal-entrega')">&times;</button>
@@ -93,73 +86,75 @@
 
       <div id="ent-progreso"></div>
 
-      <!-- Paso 8: Prueba Conjunta -->
+      <!-- Sugerencias del técnico para el cliente -->
+      <div id="ent-sugerencias" style="display:none; background:#F9FAFB; border:1px solid var(--border-card); border-left:4px solid var(--inacap-negro); border-radius:var(--radius-sm); padding:1rem; margin-bottom:1.25rem;">
+        <h4 style="font-size:0.9rem; font-weight:800; margin-bottom:0.3rem;">Sugerencias para el cliente</h4>
+        <div id="ent-sugerencias-texto" style="font-size:0.86rem; line-height:1.5; color:var(--text-secondary);"></div>
+        <div style="font-size:0.76rem; color:var(--gris-medio); margin-top:0.4rem;">Coméntalas con el cliente al entregar el equipo.</div>
+      </div>
+
+      <!-- Paso 8: prueba conjunta -->
       <div style="background-color: #F9FAFB; border: 1px solid var(--border-card); border-left: 4px solid var(--inacap-negro); border-radius: var(--radius-sm); padding: 1.15rem; margin-bottom: 1.25rem;">
         <h4 style="font-size: 0.92rem; color: var(--inacap-negro); font-weight: 800; margin-bottom: 0.35rem;">
-          Paso 08 • Demostración y Prueba Técnica de Retiro
+          Paso 08 • Prueba junto al cliente
         </h4>
         <p style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
-          Se enciende el equipo frente a quien retira, se comprueba la solución al síntoma reportado y se devuelven los accesorios.
+          Enciende el equipo frente a quien lo retira y comprueba que el problema reportado quedó resuelto.
         </p>
-
         <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; color: var(--text-main);">
-          <input type="checkbox" id="chk-prueba-ok" checked required style="accent-color: var(--inacap-rojo);">
-          Certifico que se realizó la prueba de encendido y funcionamiento conjunto a plena conformidad.
+          <input type="checkbox" id="chk-prueba-ok" style="accent-color: var(--inacap-rojo);">
+          Certifico que se realizó la prueba de encendido y funcionamiento junto al cliente, a su conformidad.
         </label>
       </div>
 
-      <!-- Validación de Retiro por Terceros -->
+      <!-- Retiro por terceros -->
       <div style="background-color: #F9FAFB; border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 1.15rem; margin-bottom: 1.25rem;">
         <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 700; color: var(--inacap-negro); cursor: pointer;">
           <input type="checkbox" id="chk-tercero" onchange="toggleTerceroFields(this.checked)" style="accent-color: var(--inacap-rojo);">
-          ¿El computador es retirado por una tercera persona autorizada?
+          ¿El equipo lo retira una tercera persona autorizada?
         </label>
-
         <div id="tercero-fields" style="display: none; margin-top: 0.75rem;">
           <div class="grid-2">
             <div class="form-group">
               <label class="form-label required">Nombre Completo del Tercero</label>
-              <input type="text" id="tercero-nombre" class="form-control" placeholder="Ej: Juan Pérez Soto">
+              <input type="text" id="tercero-nombre" class="form-control" placeholder="Ej: Juan Pérez Soto" maxlength="120">
             </div>
             <div class="form-group">
               <label class="form-label required">RUT del Tercero</label>
-              <input type="text" id="tercero-rut" class="form-control" placeholder="11.222.333-4">
+              <input type="text" id="tercero-rut" class="form-control" placeholder="11.222.333-4" maxlength="20">
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Paso 9: Encuesta de Satisfacción -->
-      <div style="background: #FFFFFF; border: 1px solid var(--border-card); border-radius: var(--radius-sm); padding: 1.15rem; margin-bottom: 1.25rem;">
+      <!-- Paso 9: encuesta por correo -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-card); border-radius:var(--radius-sm); padding:1.15rem; margin-bottom:1.25rem;">
         <h4 style="font-size: 0.92rem; color: var(--inacap-negro); font-weight: 800; margin-bottom: 0.35rem;">
-          Paso 09 • Encuesta de Satisfacción del Usuario (1 a 5)
+          Paso 09 • Encuesta de satisfacción
         </h4>
-
-        <div style="margin-bottom: 0.85rem;">
-          <div class="star-rating" id="star-container">
-            <span class="star active" onclick="setRating(1)">★</span>
-            <span class="star active" onclick="setRating(2)">★</span>
-            <span class="star active" onclick="setRating(3)">★</span>
-            <span class="star active" onclick="setRating(4)">★</span>
-            <span class="star active" onclick="setRating(5)">★</span>
-          </div>
-          <div id="rating-label" style="font-size: 0.8rem; color: var(--gris-medio); margin-top: 0.25rem; font-weight: 600;">
-            5 de 5 estrellas (Excelente)
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Comentarios o sugerencias del titular:</label>
-          <textarea id="enc-comentario" class="form-control" placeholder="¿Cómo calificaría la atención recibida por los estudiantes?..."></textarea>
-        </div>
+        <p style="font-size:0.84rem; color:var(--text-secondary); line-height:1.5;" id="ent-encuesta-aviso">
+          Al cerrar la ficha, la encuesta se envía al correo del cliente. Se envía una sola por cliente.
+        </p>
       </div>
 
       <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.5rem;">
         <button class="btn btn-outline btn-sm" onclick="AppUtils.closeModal('modal-entrega')">Cancelar</button>
-        <button class="btn btn-secondary btn-sm" onclick="confirmarCierreOrden()">
-          Confirmar Entrega y Archivar Orden ➔
+        <button class="btn btn-primary btn-sm" id="btn-cerrar-ficha" onclick="confirmarCierreOrden()">
+          Entregar equipo y cerrar ficha ➔
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Resultado del cierre -->
+  <div class="modal-overlay" id="modal-cierre">
+    <div class="modal-content" style="max-width: 460px; text-align:center;">
+      <div style="width:56px; height:56px; border-radius:50%; background:var(--inacap-negro); color:#fff; font-size:1.7rem; display:flex; align-items:center; justify-content:center; margin:0.25rem auto 0.9rem;">&#10003;</div>
+      <h3 class="modal-title" style="margin-bottom:0.5rem;">Ficha cerrada</h3>
+      <p id="cierre-codigo" style="font-size:0.9rem; color:var(--gris-medio); margin-bottom:0.75rem;"></p>
+      <p id="cierre-encuesta" style="font-size:0.9rem; line-height:1.5; color:var(--text-secondary);"></p>
+      <a id="cierre-enlace" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display:none; margin-top:0.75rem;">Abrir la encuesta (modo demostración)</a>
+      <div class="modal-footer"><button class="btn btn-primary btn-sm" onclick="AppUtils.closeModal('modal-cierre')">Entendido</button></div>
     </div>
   </div>
 
@@ -171,8 +166,23 @@
     document.getElementById('nav-placeholder').innerHTML = AppUtils.renderHeader('ent');
     document.getElementById('footer-placeholder').innerHTML = AppUtils.renderFooter();
 
+    const esc = t => AppUtils.escapar(t);
     let ordenActivaEntregaId = null;
-    let notaSeleccionada = 5;
+
+    async function iniciar() {
+      const res = await ClinicaAPI.getUsuarioActual();
+      const usuario = res.autenticado ? res.usuario : AppUtils.getUsuarioEnSesion();
+      // El botón de custodia mueve equipos de todos: solo lo ve el administrador
+      document.getElementById('btn-custodia').style.display = usuario && usuario.rol === 'admin' ? '' : 'none';
+      await cargarTablasEntrega();
+
+      // Si se llegó con ?orden=ID, se abre directo la entrega de ese equipo (solo si está listo para entregar)
+      const idDirecto = Number(new URLSearchParams(window.location.search).get('orden'));
+      if (idDirecto) {
+        const orden = await ClinicaAPI.getOrdenPorId(idDirecto);
+        if (orden && orden.estado === 'Listo para Entrega') abrirModalEntrega(idDirecto);
+      }
+    }
 
     async function cargarTablasEntrega() {
       try {
@@ -184,27 +194,29 @@
         tbodyListos.innerHTML = '';
 
         if (listos.length === 0) {
-          tbodyListos.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--gris-medio);">No hay equipos en espera de entrega.</td></tr>';
+          tbodyListos.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--gris-medio);">No hay equipos en espera de entrega.</td></tr>';
         } else {
           listos.forEach(o => {
             const tr = document.createElement('tr');
-            const llamadaTexto = o.llamadaRealizada 
-              ? '<span class="badge badge-entregado">Contactado</span>' 
-              : `<button class="btn btn-outline btn-sm" onclick="registrarLlamada(${o.idOrden}, '${o.propietario.telefono}')">Registrar Llamada</button>`;
-
             tr.innerHTML = `
-              <td><span class="kanban-code">${AppUtils.escapar(o.etiquetaTaller)}</span></td>
-              <td><strong>${AppUtils.escapar(o.dispositivo.tipo)} ${AppUtils.escapar(o.dispositivo.marca)}</strong><br><small style="color:var(--gris-medio);">${AppUtils.escapar(o.dispositivo.modelo)}</small></td>
-              <td>${AppUtils.escapar(o.propietario.nombre)}<br><small style="color:var(--text-secondary);">${AppUtils.escapar(o.propietario.telefono)}</small></td>
-              <td><span style="font-weight:700;">${AppUtils.textoServicios(o)}</span></td>
-              <td>${llamadaTexto}</td>
-              <td>${AppUtils.getStatusBadge(o.estado)}</td>
-              <td>
-                <button class="btn btn-secondary btn-sm" onclick="abrirModalEntrega(${o.idOrden})">
-                  Entregar al Titular ➔
-                </button>
-              </td>
+              <td><span class="kanban-code">${esc(o.etiquetaTaller)}</span></td>
+              <td><strong>${esc(o.dispositivo.tipo)} ${esc(o.dispositivo.marca)}</strong><br><small style="color:var(--gris-medio);">${esc(o.dispositivo.modelo)}</small></td>
+              <td>${esc(o.propietario.nombre)}<br><small style="color:var(--text-secondary);">${esc(o.propietario.telefono)}</small></td>
+              <td><span style="font-weight:700;">${esc(AppUtils.textoServicios(o))}</span></td>
+              <td class="celda-llamada"></td>
+              <td style="text-align:right;"><button class="btn btn-secondary btn-sm btn-entregar">Entregar y cerrar ➔</button></td>
             `;
+            const celda = tr.querySelector('.celda-llamada');
+            if (o.llamadaRealizada) {
+              celda.innerHTML = '<span class="badge badge-entregado">Contactado</span>';
+            } else {
+              const boton = document.createElement('button');
+              boton.className = 'btn btn-outline btn-sm';
+              boton.textContent = 'Registrar llamada';
+              boton.addEventListener('click', () => registrarLlamada(o.idOrden, o.propietario.telefono));
+              celda.appendChild(boton);
+            }
+            tr.querySelector('.btn-entregar').addEventListener('click', () => abrirModalEntrega(o.idOrden));
             tbodyListos.appendChild(tr);
           });
         }
@@ -214,17 +226,16 @@
         tbodyCerrados.innerHTML = '';
 
         if (cerrados.length === 0) {
-          tbodyCerrados.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--gris-claro); padding:1.5rem 0;">No hay órdenes finalizadas en el historial.</td></tr>';
+          tbodyCerrados.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--gris-claro); padding:1.5rem 0;">No hay fichas cerradas en el historial.</td></tr>';
         } else {
           cerrados.forEach(o => {
             const tr = document.createElement('tr');
-            const estrellas = (o.encuesta && o.encuesta.nota) ? '★'.repeat(o.encuesta.nota) : 'Sin encuesta';
             tr.innerHTML = `
-              <td><strong>${AppUtils.escapar(o.etiquetaTaller)}</strong></td>
-              <td>${AppUtils.escapar(o.dispositivo.tipo)} ${AppUtils.escapar(o.dispositivo.marca)}</td>
-              <td>${AppUtils.escapar(o.propietario.nombre)}</td>
-              <td>${AppUtils.escapar(o.fechaCierre || '-')}</td>
-              <td><span style="color:var(--inacap-rojo); font-weight:800;">${estrellas}</span></td>
+              <td><strong>${esc(o.etiquetaTaller)}</strong></td>
+              <td>${esc(o.dispositivo.tipo)} ${esc(o.dispositivo.marca)}</td>
+              <td>${esc(o.propietario.nombre)}</td>
+              <td>${esc(o.fechaCierre || '-')}</td>
+              <td style="font-size:0.82rem;">${o.estado === 'Entregado Conforme' ? esc(AppUtils.textoEncuesta(o)) : '—'}</td>
               <td>${AppUtils.getStatusBadge(o.estado)}</td>
             `;
             tbodyCerrados.appendChild(tr);
@@ -248,14 +259,25 @@
       if (!orden) return;
 
       ordenActivaEntregaId = idOrden;
-      document.getElementById('ent-progreso').innerHTML = AppUtils.renderProgreso(orden.estado);
       document.getElementById('ent-code').textContent = orden.etiquetaTaller;
-      document.getElementById('ent-titular-info').textContent = `Titular: ${orden.propietario.nombre} | RUT: ${orden.propietario.rut} | ${orden.dispositivo.tipo} ${orden.dispositivo.marca}`;
-      
+      document.getElementById('ent-titular-info').textContent = `Titular: ${orden.propietario.nombre} | ${orden.dispositivo.tipo} ${orden.dispositivo.marca}`;
+      document.getElementById('ent-progreso').innerHTML = AppUtils.renderProgreso(orden.estado);
+
+      const cajaSugerencias = document.getElementById('ent-sugerencias');
+      cajaSugerencias.style.display = orden.sugerencias ? 'block' : 'none';
+      document.getElementById('ent-sugerencias-texto').textContent = orden.sugerencias || '';
+
+      document.getElementById('chk-prueba-ok').checked = false;
       document.getElementById('chk-tercero').checked = false;
       document.getElementById('tercero-fields').style.display = 'none';
-      document.getElementById('enc-comentario').value = '';
-      setRating(5);
+      document.getElementById('tercero-nombre').value = '';
+      document.getElementById('tercero-rut').value = '';
+
+      const aviso = document.getElementById('ent-encuesta-aviso');
+      aviso.textContent = orden.propietario.email
+        ? `Al cerrar la ficha, la encuesta se envía al correo del cliente (${orden.propietario.email}). Se envía una sola por cliente.`
+        : 'Este cliente no tiene correo registrado: al cerrar la ficha no se podrá enviar la encuesta.';
+      aviso.style.color = orden.propietario.email ? '' : 'var(--inacap-rojo)';
 
       AppUtils.openModal('modal-entrega');
     }
@@ -264,63 +286,49 @@
       document.getElementById('tercero-fields').style.display = mostrar ? 'block' : 'none';
     }
 
-    function setRating(nota) {
-      notaSeleccionada = nota;
-      const stars = document.querySelectorAll('#star-container .star');
-      stars.forEach((s, idx) => {
-        if (idx < nota) s.classList.add('active');
-        else s.classList.remove('active');
-      });
-
-      const labelMap = {
-        1: '1 estrella (Muy insatisfecho)',
-        2: '2 estrellas (Regular)',
-        3: '3 estrellas (Bueno)',
-        4: '4 estrellas (Muy bueno)',
-        5: '5 estrellas (Excelente)'
-      };
-      document.getElementById('rating-label').textContent = `${nota} de 5 estrellas (${labelMap[nota]})`;
-    }
-
     async function confirmarCierreOrden() {
-      const pruebaOk = document.getElementById('chk-prueba-ok').checked;
-      if (!pruebaOk) {
-        AppUtils.showToast('Debe certificar la prueba conjunta de encendido.', 'warning');
+      if (!document.getElementById('chk-prueba-ok').checked) {
+        AppUtils.showToast('Debes certificar la prueba de funcionamiento junto al cliente.', 'warning');
         return;
       }
 
       const esTercero = document.getElementById('chk-tercero').checked;
       const nomTercero = document.getElementById('tercero-nombre').value.trim();
       const rutTercero = document.getElementById('tercero-rut').value.trim();
-
       if (esTercero && (!nomTercero || !rutTercero)) {
-        AppUtils.showToast('Ingrese nombre y RUT del tercero.', 'warning');
+        AppUtils.showToast('Ingresa el nombre y el RUT del tercero.', 'warning');
         return;
       }
 
-      const comentario = document.getElementById('enc-comentario').value.trim();
-
-      const payload = {
-        nota: notaSeleccionada,
-        comentario: comentario,
-        retiradoPorTercero: esTercero,
-        nombreTercero: nomTercero,
-        rutTercero: rutTercero
-      };
-
       const seguro = await AppUtils.confirmar(
-        'Se cerrará la orden como "Entregado Conforme" y la encuesta quedará guardada. Esta acción no se puede deshacer desde la pantalla.',
-        { titulo: 'Confirmar entrega', textoOk: 'Entregar equipo' }
+        'Se cerrará la ficha como "Entregado Conforme" y se enviará la encuesta al correo del cliente. Esta acción no se puede deshacer desde la pantalla.',
+        { titulo: 'Cerrar la ficha', textoOk: 'Entregar y cerrar' }
       );
       if (!seguro) return;
 
+      const boton = document.getElementById('btn-cerrar-ficha');
+      boton.disabled = true;
       try {
-        await ClinicaAPI.registrarEntrega(ordenActivaEntregaId, payload);
+        const datos = await ClinicaAPI.registrarEntrega(ordenActivaEntregaId, {
+          pruebaOk: true,
+          retiradoPorTercero: esTercero,
+          nombreTercero: nomTercero,
+          rutTercero: rutTercero
+        });
         AppUtils.closeModal('modal-entrega');
-        AppUtils.showToast('Atención cerrada. Equipo entregado conforme.', 'success');
+
+        document.getElementById('cierre-codigo').textContent = `Equipo ${datos.orden.etiquetaTaller} entregado.`;
+        document.getElementById('cierre-encuesta').textContent = datos.encuesta.mensaje;
+        const enlace = document.getElementById('cierre-enlace');
+        enlace.style.display = datos.encuesta.enlace ? 'inline-block' : 'none';
+        if (datos.encuesta.enlace) enlace.href = datos.encuesta.enlace;
+        AppUtils.openModal('modal-cierre');
+
         cargarTablasEntrega();
       } catch (e) {
-        AppUtils.showToast('Error al registrar entrega', 'danger');
+        AppUtils.showToast(e.message || 'Error al registrar la entrega', 'danger');
+      } finally {
+        boton.disabled = false;
       }
     }
 
@@ -342,7 +350,7 @@
       }
     }
 
-    cargarTablasEntrega();
+    iniciar();
   </script>
 </body>
 </html>
