@@ -275,3 +275,21 @@ class PruebasExportacionExcel(TestCase):
 
     def test_06_edicion_inexistente(self):
         self.assertEqual(self.admin.get('/api/admin/clinicas/99999/exportar/').status_code, 404)
+
+
+class PruebasDatosDemostracion(TestCase):
+    def test_01_la_demostracion_trae_el_ano_actual_abierto_y_el_anterior_cerrado_con_fechas_de_su_ano(self):
+        from django.utils import timezone
+        from api.views import sembrar_datos_demo
+        ok, mensaje = sembrar_datos_demo()
+        self.assertTrue(ok, mensaje)
+        anio = timezone.localtime().year
+        actual, previa = Clinica.objects.get(anio=anio), Clinica.objects.get(anio=anio - 1)
+        self.assertEqual((actual.estado, previa.estado), ('Activa', 'Cerrada'))
+        self.assertEqual(previa.ordenes.count(), 2)
+        for orden in previa.ordenes.all():
+            self.assertEqual(timezone.localtime(orden.fecha_ingreso).year, anio - 1)
+            self.assertEqual(timezone.localtime(orden.fecha_cierre).year, anio - 1)
+        for encuesta in previa.encuestas.all():
+            self.assertEqual(timezone.localtime(encuesta.respondida_en).year, anio - 1)
+        self.assertEqual(timezone.localtime(previa.cerrada_en).year, anio - 1)

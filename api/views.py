@@ -6,6 +6,7 @@ y el manejo de sesiones estándar de Django (request.session).
 
 import json
 import logging
+from datetime import datetime, timedelta
 import re
 import secrets
 import unicodedata
@@ -18,7 +19,9 @@ from django.db import transaction
 
 # Importamos nuestro modelo propio de Usuario y utilidades de sesión
 from autenticacion.models import Usuario
-from autenticacion.decoradores import obtener_usuario_actual, obtener_rol_usuario, api_roles_permitidos
+from autenticacion.decoradores import obtener_usuario_actual, api_permiso, api_solo_administrador, pagina_de_inicio
+from autenticacion.models import Perfil
+from autenticacion.permisos import PERMISOS_ESCRITURA_ORDEN
 from gestion.models import (
     Propietario, 
     Dispositivo, 
@@ -117,7 +120,8 @@ def orden_oculta_para_tecnico(usuario, orden):
     Recepción asigna cada equipo a un técnico: el técnico solo ve (y puede modificar) los equipos
     que tiene asignados. Los de otros técnicos, o los que aún no tienen técnico, le quedan ocultos.
     """
-    if not usuario or usuario.rol != 'tecnico':
+    # Quien puede ver los equipos de todos los técnicos no tiene restricción
+    if not usuario or usuario.puede('equipos_todos', 'C'):
         return False
     return (orden.tecnico_asignado or '').strip().lower() != usuario.nombre_completo.strip().lower()
 
@@ -144,7 +148,13 @@ def respuesta_orden_ajena():
 
 def tecnico_existe(nombre):
     """True si hay un técnico activo con ese nombre (Recepción solo puede asignar técnicos reales)."""
-    return Usuario.objects.filter(rol='tecnico', activo=True, nombre_completo=nombre).exists()
+    return tecnicos_asignables().filter(nombre_completo=nombre).exists()
+
+
+def tecnicos_asignables():
+    """Usuarios activos a los que se les puede asignar un equipo: su perfil vigente trabaja en taller."""
+    ids = [p.id for p in Perfil.objects.filter(vigente=True) if not p.es_admin and p.puede('taller', 'M')]
+    return Usuario.objects.filter(activo=True, perfil_id__in=ids)
 
 
 # Estados en los que un equipo todavía "está en proceso" (aún no se entrega al cliente)
@@ -258,7 +268,7 @@ def dic_orden(orden, usuario):
     al técnico se le entrega el RUT enmascarado desde el servidor, no solo oculto en pantalla.
     """
     datos = orden.a_diccionario_completo()
-    if usuario and usuario.rol == 'tecnico':
+    if usuario and not usuario.puede('datos_personales', 'C'):
         datos['propietario']['rut'] = enmascarar_rut(datos['propietario']['rut'])
     return datos
 
@@ -315,6 +325,13 @@ def api_iniciar_sesion(request):
 
         if usuario and usuario.verificar_contrasena(clave):
             cache.delete(llave_intentos)
+            # Un perfil dado de baja (o sin ninguna sección permitida) no puede entrar
+            url_destino = pagina_de_inicio(usuario) if (usuario.perfil and usuario.perfil.vigente) else None
+            if not url_destino:
+                registro.warning('Login rechazado por perfil sin acceso: usuario=%s', nombre_usuario)
+                return JsonResponse({
+                    'error': 'Tu perfil no tiene acceso al sistema (puede estar dado de baja). Consulta al administrador.'
+                }, status=403)
             # Se regenera la sesión al autenticar (evita la fijación de sesión)
             request.session.cycle_key()
             # Guardamos los datos directamente en la sesión de Django
@@ -322,17 +339,7 @@ def api_iniciar_sesion(request):
             request.session['usuario_rol'] = usuario.rol
             request.session['usuario_nombre'] = usuario.nombre_completo
 
-            # Destino según su función:
-            # - Docente y Administrador van al Panel Principal (Dashboard)
-            # - Recepción va a su pantalla de recepción
-            # - Técnico va directo a su mesa de Taller
-            destinos = {
-                'admin': '/',
-                'docente': '/',
-                'recepcion': '/recepcion/',
-                'tecnico': '/taller/'
-            }
-            url_destino = destinos.get(usuario.rol, '/login/')
+            # Destino: la primera sección que permite su perfil (Panel, Recepción, Taller, ...)
 
             return JsonResponse({
                 'mensaje': 'Inicio de sesión exitoso',
@@ -374,7 +381,7 @@ def api_usuario_actual(request):
 # ENDPOINTS DE PROPIETARIOS Y DISPOSITIVOS
 # ==============================================================================
 
-@api_roles_permitidos(['recepcion'])
+@api_permiso('recepcion:C')
 def api_propietarios(request):
     """
     GET y POST para la gestión de propietarios.
@@ -426,7 +433,7 @@ def api_propietarios(request):
     return JsonResponse({'error': 'Método no soportado'}, status=405)
 
 
-@api_roles_permitidos(['recepcion'])
+@api_permiso('recepcion:C')
 def api_dispositivos(request):
     """GET: Lista dispositivos en la base de datos (solo Recepción y Administrador)."""
     rut = request.GET.get('rut', '').strip()
@@ -543,7 +550,7 @@ def api_listar_o_crear_ordenes(request):
                 servicios = servicios_desde_datos(datos)
                 tipo_servicio = ', '.join(servicios)
                 falla = texto_seguro(datos.get('fallaReportada') or 'Mantención preventiva solicitada')
-                if usuario and usuario.rol in ('recepcion', 'admin'):
+                if usuario and usuario.cumple('preinscripcion:I', 'recepcion:I'):
                     estado_inicial = datos.get('estado') if datos.get('estado') in ESTADOS_VALIDOS else 'Preinscrito'
                     encendido = datos.get('encendidoInicial', None)
                     inspeccion = texto_seguro(datos.get('detalleInspeccionPrevia'))
@@ -584,7 +591,7 @@ def api_listar_o_crear_ordenes(request):
     return JsonResponse({'error': 'Método no soportado'}, status=405)
 
 
-@api_roles_permitidos(ROLES_PERSONAL)
+@api_permiso()
 def api_detalle_orden(request, orden_id):
     """GET o PUT/POST: Consulta o actualiza campos de la orden (solo personal autenticado)."""
     try:
@@ -600,11 +607,13 @@ def api_detalle_orden(request, orden_id):
         return JsonResponse({'orden': dic_orden(orden, usuario)})
 
     elif request.method in ['PUT', 'POST']:
+        if not usuario.cumple(*PERMISOS_ESCRITURA_ORDEN):
+            return JsonResponse({'error': 'Tu perfil solo permite consultar las fichas.'}, status=403)
         if not orden.clinica.abierta:
             return respuesta_clinica_cerrada(orden)
         try:
             datos = leer_json(request)
-            es_tecnico_o_admin = usuario.rol in ('tecnico', 'admin')
+            es_tecnico_o_admin = usuario.puede('taller', 'M')
             # Solo se aceptan estados que existen en el flujo
             if 'estado' in datos and datos['estado'] not in ESTADOS_VALIDOS:
                 return JsonResponse({'error': 'Estado de orden no válido.'}, status=400)
@@ -621,13 +630,13 @@ def api_detalle_orden(request, orden_id):
 
             # Técnico asignado: lo asigna Recepción al recepcionar y puede cambiarlo hasta que el equipo entre a taller
             tecnico_final = orden.tecnico_asignado
-            if 'tecnicoAsignado' in datos and usuario.rol in ('recepcion', 'admin'):
+            if 'tecnicoAsignado' in datos and usuario.cumple('recepcion:M', 'equipos_todos:M'):
                 nombre_tecnico = texto_seguro(datos['tecnicoAsignado'], 120)
                 if nombre_tecnico and not tecnico_existe(nombre_tecnico):
                     return JsonResponse({'error': 'El técnico indicado no existe o no está activo.'}, status=400)
-                if usuario.rol == 'recepcion' and orden.estado not in ('Preinscrito', 'Recepcionado'):
+                if not usuario.puede('equipos_todos', 'M') and orden.estado not in ('Preinscrito', 'Recepcionado'):
                     return JsonResponse({
-                        'error': 'El equipo ya está en taller: solo el administrador puede cambiar su técnico.'
+                        'error': 'El equipo ya está en taller: solo un perfil que modifica equipos de todos los técnicos puede cambiar su técnico.'
                     }, status=409)
                 tecnico_final = nombre_tecnico or None
             if datos.get('estado') == 'Recepcionado' and not tecnico_final:
@@ -684,7 +693,7 @@ def api_detalle_orden(request, orden_id):
     return JsonResponse({'error': 'Método no soportado'}, status=405)
 
 
-@api_roles_permitidos(ROLES_PERSONAL)
+@api_permiso(*PERMISOS_ESCRITURA_ORDEN)
 def api_cambiar_estado_orden(request, orden_id):
     """POST: Cambia el estado de una orden en el flujo operativo."""
     if request.method != 'POST':
@@ -714,7 +723,7 @@ def api_cambiar_estado_orden(request, orden_id):
         if 'tecnicoAsignado' in datos:
             orden.tecnico_asignado = texto_seguro(datos['tecnicoAsignado'], 120) or None
         # Si lo hace un técnico, el equipo queda siempre a su nombre (no se puede asignar a otro)
-        if usuario and usuario.rol == 'tecnico':
+        if usuario and not usuario.puede('equipos_todos', 'C'):
             orden.tecnico_asignado = usuario.nombre_completo
 
         orden.save()
@@ -730,7 +739,7 @@ def api_cambiar_estado_orden(request, orden_id):
         return error_interno('Error al cambiar el estado de la orden')
 
 
-@api_roles_permitidos(['tecnico', 'docente'])
+@api_permiso('taller:M')
 def api_actualizar_checklist(request, orden_id):
     """POST: Actualiza el resultado de un ítem de checklist."""
     if request.method != 'POST':
@@ -778,7 +787,7 @@ def api_actualizar_checklist(request, orden_id):
         return error_interno('Error al actualizar el checklist')
 
 
-@api_roles_permitidos(['tecnico', 'docente'])
+@api_permiso('bitacora:I')
 def api_agregar_observacion(request, orden_id):
     """POST: Registra anotación en la bitácora técnica de la orden."""
     if request.method != 'POST':
@@ -831,7 +840,7 @@ def api_agregar_observacion(request, orden_id):
         return error_interno('Error al guardar la observación')
 
 
-@api_roles_permitidos(['tecnico'])
+@api_permiso('taller:M')
 def api_marcar_listo(request, orden_id):
     """
     POST: El técnico marca el equipo como "Listo para Entrega" al terminar su trabajo.
@@ -877,7 +886,7 @@ def api_marcar_listo(request, orden_id):
         return error_interno('Error al marcar el equipo como listo para entrega')
 
 
-@api_roles_permitidos(['tecnico'])
+@api_permiso('entrega:M')
 def api_guardar_entrega(request, orden_id):
     """
     POST: El técnico entrega el equipo y cierra la ficha (estado "Entregado Conforme").
@@ -937,10 +946,10 @@ def api_guardar_entrega(request, orden_id):
         return error_interno('Error al registrar la entrega')
 
 
-@api_roles_permitidos(['recepcion'])
+@api_permiso('recepcion:C', 'equipos_todos:M')
 def api_listar_tecnicos(request):
     """GET: Técnicos activos, para que Recepción asigne el equipo a uno de ellos."""
-    tecnicos = Usuario.objects.filter(rol='tecnico', activo=True).order_by('nombre_completo')
+    tecnicos = tecnicos_asignables().order_by('nombre_completo')
     return JsonResponse({'tecnicos': [{'nombre': t.nombre_completo} for t in tecnicos]})
 
 
@@ -987,7 +996,7 @@ def api_encuesta_publica(request, token):
 # ENDPOINT DE MÉTRICAS Y ESTADÍSTICAS
 # ==============================================================================
 
-@api_roles_permitidos(['docente'])
+@api_permiso('panel:C', 'metricas:C')
 def api_obtener_metricas(request):
     """GET: Retorna contadores de la edición anual que se está viendo."""
     clinica = clinica_seleccionada(request)
@@ -1030,7 +1039,7 @@ def api_obtener_metricas(request):
 # EDICIONES ANUALES (selector de año para todo el personal)
 # ==============================================================================
 
-@api_roles_permitidos(ROLES_PERSONAL)
+@api_permiso()
 def api_listar_clinicas(request):
     """GET: Ediciones anuales existentes y cuál está viendo el usuario."""
     seleccionada = clinica_seleccionada(request)
@@ -1040,7 +1049,7 @@ def api_listar_clinicas(request):
     } for c in Clinica.objects.all()]})
 
 
-@api_roles_permitidos(ROLES_PERSONAL)
+@api_permiso()
 def api_seleccionar_clinica(request):
     """POST: El usuario elige qué año quiere ver (se guarda en su sesión)."""
     if request.method != 'POST':
@@ -1081,6 +1090,7 @@ def sembrar_datos_demo():
                 u.fijar_contrasena(pass_word)
                 u.nombre_completo = nom
                 u.rol = rol
+                u.perfil = Perfil.del_sistema(rol)
                 u.save()
 
             # 2. Limpiamos datos previos de demostración
@@ -1280,15 +1290,22 @@ def sembrar_datos_demo():
             ], start=1):
                 cliente = Propietario.objects.create(rut=rut, nombre_completo=nombre, telefono="+56 9 5000 000" + str(n), correo=correo, comuna="Concepción")
                 disp = Dispositivo.objects.create(propietario=cliente, tipo="Notebook", marca=marca, modelo=modelo, numero_serie=f"PREV{n}0001", etiqueta_taller=f"CLI-PC-{anio - 1}-{n:04d}")
+                # Fechas del año anterior (el equipo ingresó dos días antes de entregarse)
+                fecha = timezone.make_aware(datetime(anio - 1, 11, 11 + n, 15, 30))
                 prev = OrdenServicio.objects.create(
                     clinica=clinica_previa, dispositivo=disp, etiqueta_taller=disp.etiqueta_taller, estado="Entregado Conforme",
                     tecnico_asignado=tec, tipo_servicio=serv, servicios_confirmados=True, falla_reportada="Mantención solicitada en la edición anterior",
-                    encendido_inicial=True, fecha_cierre=timezone.now(), prueba_conjunta_en=timezone.now(), llamada_realizada=True)
+                    encendido_inicial=True, fecha_cierre=fecha, prueba_conjunta_en=fecha, llamada_realizada=True)
+                OrdenServicio.objects.filter(pk=prev.pk).update(fecha_ingreso=fecha - timedelta(days=2))
                 for cod, desc in CATALOGO_CHECKLISTS[serv]:
                     ItemChecklist.objects.create(orden=prev, codigo_item=cod, descripcion=desc, resultado='OK')
-                EncuestaCliente.objects.create(propietario=cliente, clinica=clinica_previa, token=f"demo-previa-{n}",
-                                               estado_envio='Enviada', nota=5 if n == 1 else 4,
-                                               comentario="Muy buena atención.", respondida_en=timezone.now())
+                encuesta = EncuestaCliente.objects.create(propietario=cliente, clinica=clinica_previa, token=f"demo-previa-{n}",
+                                               estado_envio='Enviada', nota=5 if n == 1 else 4, enviada_en=fecha,
+                                               comentario="Muy buena atención.", respondida_en=fecha + timedelta(days=1))
+                EncuestaCliente.objects.filter(pk=encuesta.pk).update(creada_en=fecha)
+            Clinica.objects.filter(pk=clinica_previa.pk).update(
+                creada_en=timezone.make_aware(datetime(anio - 1, 3, 1, 9, 0)),
+                cerrada_en=timezone.make_aware(datetime(anio - 1, 12, 15, 18, 0)))
 
             return True, 'Base de datos poblada exitosamente con usuarios locales y órdenes de prueba.'
 
@@ -1297,7 +1314,7 @@ def sembrar_datos_demo():
         return False, 'No se pudieron restaurar los datos de demostración.'
 
 
-@api_roles_permitidos(['admin'])
+@api_solo_administrador
 def api_restaurar_datos_demo(request):
     """
     POST: Restaura los datos de demostración.

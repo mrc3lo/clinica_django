@@ -1131,6 +1131,24 @@ textarea.form-control { min-height:70px; }
 .sidebar-clinica label { display:block; font-size:.7rem; font-weight:800; color:var(--gris-medio); text-transform:uppercase; letter-spacing:.04em; margin-bottom:.3rem; }
 .sidebar-clinica select { font-size:.82rem; padding:.45rem .55rem; font-weight:700; }
 .aviso-clinica { background:#FFF8E1; border:1px solid #F5D98A; color:#7A5B00; border-radius:8px; padding:.6rem .9rem; font-size:.84rem; font-weight:600; margin-bottom:1.25rem; line-height:1.45; }
+.perfiles-grid { display:grid; grid-template-columns:minmax(220px, 280px) 1fr; gap:1.5rem; align-items:start; }
+@media (max-width: 900px) { .perfiles-grid { grid-template-columns:1fr; } }
+.item-perfil { display:block; width:100%; text-align:left; background:none; border:1px solid var(--border-card); border-radius:6px; padding:.65rem .8rem; margin-bottom:.5rem; cursor:pointer; font:inherit; color:inherit; }
+.item-perfil:hover { border-color:#C9CDD3; background:#FAFAFB; }
+.item-perfil.activo { border-color:var(--inacap-rojo); background:#FFF5F6; box-shadow:inset 3px 0 0 var(--inacap-rojo); }
+.item-perfil strong { display:block; font-size:.88rem; } .item-perfil small { color:var(--gris-medio); font-size:.75rem; }
+.item-perfil.de-baja strong { color:var(--gris-medio); text-decoration:line-through; }
+.tabla-permisos { width:100%; border-collapse:collapse; font-size:.85rem; }
+.tabla-permisos th, .tabla-permisos td { padding:.45rem .55rem; border-bottom:1px solid var(--border-card); text-align:center; }
+.tabla-permisos th { font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:var(--gris-medio); }
+.tabla-permisos th:first-child, .tabla-permisos td:first-child { text-align:left; }
+.tabla-permisos tr.area td { background:#F4F5F7; font-weight:800; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-secondary); text-align:left; }
+.tabla-permisos input[type=checkbox] { width:17px; height:17px; accent-color:var(--inacap-rojo); cursor:pointer; }
+.tabla-permisos .no-aplica { color:#C9CDD3; }
+.nota-perfil { background:#F4F5F7; border-radius:6px; padding:.55rem .8rem; font-size:.8rem; color:var(--text-secondary); margin-bottom:1rem; }
+.tabs-admin { display:flex; gap:.5rem; margin-bottom:1.25rem; border-bottom:1px solid var(--border-card); flex-wrap:wrap; }
+.tab-admin { padding:.7rem 1.1rem; background:none; border:none; border-bottom:3px solid transparent; font-weight:700; font-size:.9rem; color:var(--gris-medio); cursor:pointer; font-family:inherit; }
+.tab-admin.activa { color:var(--inacap-negro); border-bottom-color:var(--inacap-rojo); }
 </style>
 </head>
 <body>
@@ -1158,9 +1176,32 @@ const CATALOGO = {
 };
 const EN_PROCESO = ['Recepcionado','En Taller','Pausado','Listo para Entrega'];
 const EDITABLES = ['Recepcionado','En Taller','Pausado'];
-const ROLES = { admin:'Administrador General', docente:'Docente Supervisor', recepcion:'Recepción y Atención', tecnico:'Estudiante Técnico de Taller' };
-const INICIO = { admin:'panel', docente:'panel', recepcion:'recepcion', tecnico:'taller' };
-const ACCESO = { panel:['admin','docente'], recepcion:['admin','recepcion'], taller:['admin','tecnico'], entrega:['admin','tecnico'], estudiantes:['admin','docente'], metricas:['admin','docente'], admin:['admin'] };
+/* Perfiles y permisos: por aplicación, Consultar (C) / Ingresar (I) / Modificar (M) / Eliminar (E) */
+const ACCIONES = [['C', 'Consultar'], ['I', 'Ingresar'], ['M', 'Modificar'], ['E', 'Eliminar']];
+const APPS = [
+  ['panel', 'Panel de control', 'Supervisión', { C: 'Ver el panel con el resumen de todos los equipos' }],
+  ['estudiantes', 'Equipos por estudiante', 'Supervisión', { C: 'Ver qué equipos atendió cada estudiante y su bitácora' }],
+  ['metricas', 'Métricas', 'Supervisión', { C: 'Ver las estadísticas de la edición' }],
+  ['preinscripcion', 'Registro express', 'Atención', { I: 'Registrar equipos en nombre del cliente (sin QR)' }],
+  ['recepcion', 'Recepción', 'Atención', { C: 'Ver la pantalla de recepción y buscar clientes', I: 'Recepcionar equipos (inspección visual)', M: 'Asignar o cambiar el técnico antes de que el equipo entre a taller' }],
+  ['taller', 'Taller', 'Taller', { C: 'Ver la mesa de taller', M: 'Trabajar los equipos: síntomas, servicios, checklist y marcar listo' }],
+  ['entrega', 'Retiro y cierre', 'Taller', { C: 'Ver los equipos listos para entregar', M: 'Llamar al cliente, hacer la prueba conjunta y cerrar la ficha' }],
+  ['bitacora', 'Bitácora de los equipos', 'Taller', { C: 'Leer la bitácora', I: 'Agregar anotaciones (incluye reportar hallazgos legales)' }],
+  ['equipos_todos', 'Equipos de todos los técnicos', 'Taller', { C: 'Ver los equipos de todos (sin esto, solo ve los que tiene asignados)', M: 'Trabajar o reasignar equipos de cualquier técnico, y pasarlos a custodia' }],
+  ['datos_personales', 'Datos personales de los clientes', 'Privacidad', { C: 'Ver el RUT completo (sin esto, se muestra enmascarado)' }],
+  ['clinicas', 'Clínicas por año', 'Administración', { C: 'Ver las ediciones anuales', I: 'Crear la edición de un año nuevo', M: 'Cerrar y reabrir ediciones' }],
+  ['exportacion', 'Exportar', 'Administración', { C: 'Descargar los datos de una edición' }],
+  ['usuarios', 'Usuarios', 'Administración', { C: 'Ver los usuarios', I: 'Crear usuarios por CSV', M: 'Cambiar el perfil de un usuario y activarlo o desactivarlo' }],
+  ['perfiles', 'Perfiles y permisos', 'Administración', { C: 'Ver los perfiles y sus permisos', I: 'Crear perfiles', M: 'Editar los permisos de los perfiles y darlos de baja', E: 'Eliminar perfiles personalizados sin usuarios' }],
+  ['checklists', 'Checklists', 'Administración', { C: 'Ver los checklists de cada servicio', I: 'Cargar checklists por CSV' }]];
+const perfilesBase = () => [
+  { id: 'admin', codigo: 'admin', nombre: 'Administrador General', descripcion: 'Acceso total a todo el sistema. No se puede editar ni dar de baja.', vigente: true, permisos: {} },
+  { id: 'docente', codigo: 'docente', nombre: 'Docente Supervisor', descripcion: 'Supervisa a los estudiantes: panel, equipos por estudiante y métricas.', vigente: true, permisos: { panel: ['C'], estudiantes: ['C'], metricas: ['C'], bitacora: ['C', 'I'], equipos_todos: ['C'], datos_personales: ['C'] } },
+  { id: 'recepcion', codigo: 'recepcion', nombre: 'Recepción y Atención', descripcion: 'Recibe los equipos, hace la inspección visual y asigna el técnico.', vigente: true, permisos: { preinscripcion: ['I'], recepcion: ['C', 'I', 'M'], equipos_todos: ['C'], datos_personales: ['C'] } },
+  { id: 'tecnico', codigo: 'tecnico', nombre: 'Estudiante Técnico de Taller', descripcion: 'Atiende los equipos que tiene asignados y los entrega al cliente.', vigente: true, permisos: { taller: ['C', 'M'], entrega: ['C', 'M'], bitacora: ['C', 'I'] } }];
+// Página -> permisos que dan acceso (basta uno). El orden define la página de inicio de cada perfil.
+const PAGINAS = [['panel', ['panel:C']], ['recepcion', ['recepcion:C']], ['taller', ['taller:C']], ['entrega', ['entrega:C']], ['estudiantes', ['estudiantes:C']], ['metricas', ['metricas:C']], ['admin', ['clinicas:C', 'usuarios:C', 'perfiles:C', 'checklists:C']], ['preinscripcion', ['preinscripcion:I']]];
+const ACCESO = Object.fromEntries(PAGINAS);
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1198,7 +1239,8 @@ function sincronizar(o) {
 
 /* ---------- estado y persistencia ---------- */
 let S;
-function cargar() { try { S = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { S = null; } if (!S || !S.ordenes || !S.clinicas) S = semilla(); }
+function cargar() { try { S = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { S = null; } if (!S || !S.ordenes || !S.clinicas) S = semilla();
+  if (!S.perfiles) { S.perfiles = perfilesBase(); S.usuarios.forEach(u => { u.perfil = u.perfil || u.rol; u.activo = u.activo !== false; }); guardar(); } }
 function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { /* sin almacenamiento: queda en memoria */ } }
 function nuevaOrden(p) {
   const id = S.sig++;
@@ -1211,8 +1253,9 @@ function semilla() {
   S = { sig: 1, ordenes: [], encuestas: {}, plantillas: {}, correos: [], sesion: null, vista: null,
     clinicas: [{ id: 1, anio: anioActual - 1, nombre: 'Clínica del PC ' + (anioActual - 1), estado: 'Cerrada' }, { id: 2, anio: anioActual, nombre: 'Clínica del PC ' + anioActual, estado: 'Activa' }],
     usuarios: [
-      { u:'admin', n:'Administrador General', rol:'admin' }, { u:'recepcion', n:'Camila Contreras', rol:'recepcion' },
-      { u:'tecnico1', n:'Matías Garrido', rol:'tecnico' }, { u:'tecnico2', n:'Fernanda López', rol:'tecnico' }, { u:'docente', n:'Pablo Pesce Sánchez', rol:'docente' }] };
+      { u:'admin', n:'Administrador General', perfil:'admin', activo:true }, { u:'recepcion', n:'Camila Contreras', perfil:'recepcion', activo:true },
+      { u:'tecnico1', n:'Matías Garrido', perfil:'tecnico', activo:true }, { u:'tecnico2', n:'Fernanda López', perfil:'tecnico', activo:true }, { u:'docente', n:'Pablo Pesce Sánchez', perfil:'docente', activo:true }],
+    perfiles: perfilesBase() };
   const cli = {
     p1: { rut:'18.452.910-6', nombre:'Carlos Vega Morales', tel:'+56 9 8452 1190', email:'carlos.vega@gmail.com', comuna:'San Pedro de la Paz' },
     p2: { rut:'12.784.331-7', nombre:'María Elena Fuentes', tel:'+56 9 7781 4420', email:'m.fuentes@inacap.cl', comuna:'Concepción' },
@@ -1229,17 +1272,24 @@ function semilla() {
   const o5 = nuevaOrden({ cliente: cli.p2, equipo:{ tipo:'Notebook', marca:'Dell', modelo:'Inspiron 15', serie:'' }, estado:'Recepcionado', tecnico:'Matías Garrido', servicios:['Mantención Lógica'], falla:'Se queda pegado al iniciar Windows y tiene muchos programas abiertos', inspeccion:'Sin daños visibles en la carcasa.' });
   o5.checklist = armarChecklist(o5.servicios, 2);
   // Edición anterior (cerrada): dos equipos entregados con su encuesta respondida
-  [['11.111.111-1', 'Sofía Rojas Díaz', 'sofia.rojas@correo.cl', 'Matías Garrido', 'Acer', 'Aspire 5', 'Mantención Física', 5], ['22.222.222-2', 'Luis Herrera Soto', 'luis.herrera@correo.cl', 'Fernanda López', 'Dell', 'Vostro 3510', 'Formateo', 4]].forEach(([rut, nombre, email, tec, marca, modelo, serv, nota]) => {
+  [['11.111.111-1', 'Sofía Rojas Díaz', 'sofia.rojas@correo.cl', 'Matías Garrido', 'Acer', 'Aspire 5', 'Mantención Física', 5], ['22.222.222-2', 'Luis Herrera Soto', 'luis.herrera@correo.cl', 'Fernanda López', 'Dell', 'Vostro 3510', 'Formateo', 4]].forEach(([rut, nombre, email, tec, marca, modelo, serv, nota], i) => {
+    const entrega = `${anioActual - 1}-11-${12 + i} 15:30`;
     const cliente = { rut, nombre, tel: '+56 9 5000 0000', email, comuna: 'Concepción' };
-    const p = nuevaOrden({ clinica: 1, cliente, equipo: { tipo: 'Notebook', marca, modelo, serie: 'PREV0001' }, estado: 'Entregado Conforme', tecnico: tec, servicios: [serv], confirmados: true, falla: 'Mantención solicitada en la edición anterior', encendido: true, llamada: true, prueba: ahora(), cierre: ahora() });
+    const p = nuevaOrden({ clinica: 1, cliente, equipo: { tipo: 'Notebook', marca, modelo, serie: 'PREV0001' }, estado: 'Entregado Conforme', tecnico: tec, servicios: [serv], confirmados: true, falla: 'Mantención solicitada en la edición anterior', encendido: true, llamada: true, ingreso: `${anioActual - 1}-11-${10 + i} 10:30`, prueba: entrega, cierre: entrega });
     p.checklist = armarChecklist(p.servicios, 1); Object.values(p.checklist).forEach(i => i.r = 'OK');
-    S.encuestas[rut + '|1'] = { token: 'demo-prev-' + rut.slice(0, 2), estado: 'Enviada', nota, comentario: 'Muy buena atención.', respondida: ahora() };
+    S.encuestas[rut + '|1'] = { token: 'demo-prev-' + rut.slice(0, 2), estado: 'Enviada', nota, comentario: 'Muy buena atención.', respondida: `${anioActual - 1}-11-${13 + i} 09:00` };
   });
   return S;
 }
 const orden = id => S.ordenes.find(o => o.id === Number(id));
 const usuario = () => S.sesion ? S.usuarios.find(u => u.u === S.sesion) : null;
-const tecnicos = () => S.usuarios.filter(u => u.rol === 'tecnico');
+const perfilDe = u => u && S.perfiles.find(p => p.id === u.perfil);
+// ¿El usuario (por defecto, el que tiene la sesión) puede hacer esa acción en esa aplicación?
+function puede(app, acc = 'C', u = usuario()) { const p = perfilDe(u); if (!p || !p.vigente || u.activo === false) return false; return p.codigo === 'admin' || (p.permisos[app] || []).includes(acc); }
+const cumple = (reqs, u = usuario()) => reqs.some(r => puede(...r.split(':'), u));
+const inicio = (u = usuario()) => (PAGINAS.find(([, reqs]) => cumple(reqs, u)) || [null])[0];
+const soloMios = (u = usuario()) => !puede('equipos_todos', 'C', u);      // "modo técnico": solo sus equipos asignados
+const tecnicos = () => S.usuarios.filter(u => { const p = perfilDe(u); return u.activo !== false && p && p.vigente && p.codigo !== 'admin' && puede('taller', 'M', u); });
 
 /* ---------- interfaz: avisos, ventanas y diálogos ---------- */
 function toast(msg, tipo = 'success') {
@@ -1310,17 +1360,21 @@ function bitacora(o) {
 
 /* ---------- menú lateral y enrutador ---------- */
 function menu() {
-  const u = usuario(), r = u ? u.rol : 'publico', cl = ruta();
+  const u = usuario(), cl = ruta();
   const a = (k, h, t) => `<li class="nav-item"><a href="#/${h}" class="${cl === k ? 'active' : ''}">${t}</a></li>`;
-  const items = { admin:[a('panel','panel','Panel'),a('preinscripcion','preinscripcion','1. Pre-inscripción'),a('recepcion','recepcion','2. Recepción'),a('taller','taller','3-5. Taller'),a('entrega','entrega','6-9. Retiro y Cierre'),a('estudiantes','estudiantes','Estudiantes'),a('metricas','metricas','Métricas'),a('admin','admin','Administración')],
-    docente:[a('panel','panel','Panel'),a('estudiantes','estudiantes','Estudiantes'),a('metricas','metricas','Métricas')], recepcion:[a('recepcion','recepcion','Recepción')],
-    tecnico:[a('taller','taller','Mi Mesa de Taller'),a('entrega','entrega','Retiro y Cierre')], publico:[a('preinscripcion','preinscripcion','Pre-inscripción QR'),a('login','login','Ingresar al Sistema')] }[r];
+  // El menú se arma con los permisos del perfil
+  const m = u && soloMios();
+  const items = u ? [cumple(ACCESO.panel) && a('panel', 'panel', 'Panel'), puede('preinscripcion', 'I') && a('preinscripcion', 'preinscripcion', m ? 'Pre-inscripción' : '1. Pre-inscripción'),
+    puede('recepcion') && a('recepcion', 'recepcion', m ? 'Recepción' : '2. Recepción'), puede('taller') && a('taller', 'taller', m ? 'Mi Mesa de Taller' : '3-5. Taller'),
+    puede('entrega') && a('entrega', 'entrega', m ? 'Retiro y Cierre' : '6-9. Retiro y Cierre'), puede('estudiantes') && a('estudiantes', 'estudiantes', 'Estudiantes'),
+    puede('metricas') && a('metricas', 'metricas', 'Métricas'), cumple(ACCESO.admin) && a('admin', 'admin', 'Administración')].filter(Boolean)
+    : [a('preinscripcion', 'preinscripcion', 'Pre-inscripción QR'), a('login', 'login', 'Ingresar al Sistema')];
   document.body.classList.add('con-sidebar');
   $('#nav').innerHTML = `<button class="sidebar-toggle" id="burger" aria-label="Abrir menú">&#9776;</button><div class="sidebar-fondo" id="fondo"></div>
-  <aside class="sidebar" id="sidebar"><a href="#/${u ? INICIO[r] : 'login'}" class="brand sidebar-brand"><span class="brand-badge">INACAP</span><div><span class="brand-title">Clínica del PC</span><span class="brand-subtitle">San Pedro de la Paz • TI3043</span></div></a>
+  <aside class="sidebar" id="sidebar"><a href="#/${u ? inicio() : 'login'}" class="brand sidebar-brand"><span class="brand-badge">INACAP</span><div><span class="brand-title">Clínica del PC</span><span class="brand-subtitle">San Pedro de la Paz • TI3043</span></div></a>
   ${u ? `<div class="sidebar-clinica"><label for="sel-clin">Edición que estás viendo</label><select id="sel-clin" class="form-control">${[...S.clinicas].sort((a, b) => b.anio - a.anio).map(c => `<option value="${c.id}" ${c.id === vista().id ? 'selected' : ''}>${esc(c.nombre)} — ${c.estado === 'Activa' ? 'activa' : 'cerrada'}</option>`).join('')}</select></div>` : ''}
   <nav><ul class="nav-links">${items.join('')}</ul></nav>
-  <div class="sidebar-usuario">${u ? `<div class="sidebar-usuario-nombre">${esc(u.n)}</div><div class="sidebar-usuario-rol">${esc(ROLES[u.rol])}</div><button class="btn btn-outline btn-sm btn-block" data-acc="salir">Salir</button>` : `<a href="#/login" class="btn btn-primary btn-sm btn-block">Ingresar</a>`}
+  <div class="sidebar-usuario">${u ? `<div class="sidebar-usuario-nombre">${esc(u.n)}</div><div class="sidebar-usuario-rol">${esc(perfilDe(u).nombre)}</div><button class="btn btn-outline btn-sm btn-block" data-acc="salir">Salir</button>` : `<a href="#/login" class="btn btn-primary btn-sm btn-block">Ingresar</a>`}
   <button class="btn btn-outline btn-sm btn-block" style="margin-top:.5rem;font-size:.72rem" data-acc="reset">Restablecer demostración</button></div></aside>`;
   $('#burger').onclick = () => alternarMenu(); $('#fondo').onclick = () => alternarMenu(false);
   const selClin = $('#sel-clin'); if (selClin) selClin.onchange = e => { S.vista = Number(e.target.value); guardar(); render(); };
@@ -1340,11 +1394,13 @@ function avisosClinica() {
 function render() {
   cerrarModal(); const { ruta: r, param, q } = parsear(); const u = usuario();
   if (r === 'encuesta') { document.body.classList.remove('con-sidebar'); $('#nav').innerHTML = ''; $('#app').innerHTML = vistaEncuesta(param); return; }
-  if (r === 'login') { if (u) return ir(INICIO[u.rol]); menu(); $('#app').innerHTML = vistaLogin(); return; }
-  if (r === 'preinscripcion') { if (u && (u.rol === 'tecnico' || u.rol === 'docente')) return ir(INICIO[u.rol]); menu(); $('#app').innerHTML = vistaPre(u); return; }
+  // Una cuenta desactivada o con el perfil dado de baja pierde la sesión
+  if (u && !inicio(u)) { S.sesion = null; guardar(); toast('Tu perfil ya no tiene acceso al sistema.', 'warning'); return ir('login'); }
+  if (r === 'login') { if (u) return ir(inicio()); menu(); $('#app').innerHTML = vistaLogin(); return; }
+  if (r === 'preinscripcion') { if (u && !puede('preinscripcion', 'I')) return ir(inicio()); menu(); $('#app').innerHTML = vistaPre(u); return; }
   if (!u) return ir('login');
-  if (!ACCESO[r]) return ir(INICIO[u.rol]);
-  if (!ACCESO[r].includes(u.rol)) { toast('Esa sección no corresponde a tu perfil. Te devolvimos a tu área de trabajo.', 'warning'); return ir(INICIO[u.rol]); }
+  if (!ACCESO[r]) return ir(inicio());
+  if (!cumple(ACCESO[r])) { toast('Esa sección no corresponde a tu perfil. Te devolvimos a tu área de trabajo.', 'warning'); return ir(inicio()); }
   menu(); const f = { panel:vistaPanel, recepcion:vistaRecepcion, taller:vistaTaller, entrega:vistaEntrega, estudiantes:vistaEstudiantes, metricas:vistaMetricas, admin:vistaAdmin }[r];
   $('#app').innerHTML = `<main class="main-content"><div class="demo-banner"><span>Versión de demostración: funciona sin servidor ni base de datos. Los cambios se guardan solo en este navegador.</span></div>${avisosClinica()}${f(q)}</main>`;
   ({ recepcion:iniRecepcion, taller:iniTaller, entrega:iniEntrega, estudiantes:iniEstudiantes, admin:iniAdmin }[r] || (() => {}))(q, param);
@@ -1357,13 +1413,13 @@ function vistaLogin() {
   return `<div class="login-wrap"><div style="text-align:center;margin-bottom:1.5rem"><span class="brand-badge" style="font-size:1rem">INACAP</span><h1 style="font-size:1.6rem;font-weight:800;margin-top:.7rem">Clínica del PC</h1><p style="color:var(--gris-medio);font-size:.9rem">Demostración del sistema de gestión y trazabilidad • Sede San Pedro de la Paz</p></div>
   <div class="demo-banner"><span>Elige un perfil para entrar (no se necesita contraseña en la demostración). Todo funciona sin servidor ni base de datos.</span></div>
   <div class="card"><div class="card-header"><h2 class="card-title">Perfiles del sistema</h2></div>
-  ${S.usuarios.map(x => `<button class="chip-perfil" data-acc="entrar" data-u="${esc(x.u)}"><span><strong>${esc(x.n)}</strong><small>${esc(ROLES[x.rol])} • usuario: ${esc(x.u)}</small></span><span class="btn btn-outline btn-sm">Entrar ➔</span></button>`).join('')}</div>
+  ${S.usuarios.map(x => { const ok = !!inicio(x); return `<button class="chip-perfil" data-acc="entrar" data-u="${esc(x.u)}" ${ok ? '' : 'disabled style="opacity:.55;cursor:not-allowed"'}><span><strong>${esc(x.n)}</strong><small>${esc(perfilDe(x) ? perfilDe(x).nombre : '—')} • usuario: ${esc(x.u)}${ok ? '' : ' • sin acceso'}</small></span><span class="btn btn-outline btn-sm">${ok ? 'Entrar ➔' : 'Sin acceso'}</span></button>`; }).join('')}</div>
   <p style="text-align:center;margin-top:1rem"><a href="#/preinscripcion" class="btn btn-outline btn-sm">📱 Ir a la pre-inscripción pública (sin ingresar)</a></p></div>`;
 }
 
 /* ---------- PRE-INSCRIPCIÓN ---------- */
 function vistaPre(u) {
-  const ex = u && (u.rol === 'recepcion' || u.rol === 'admin');
+  const ex = u && puede('preinscripcion', 'I');
   return `<main class="main-content"><div class="demo-banner"><span>Versión de demostración: funciona sin servidor ni base de datos.</span></div>
   <div class="page-header"><div><div class="step-indicator">${ex ? 'Pasos 01 y 02 • Registro Express en Recepción' : 'Paso 01 • Portal Móvil Comunitario'}</div><h1 class="page-title">${ex ? 'Registro Express (Sin QR)' : 'Pre-inscripción de Dispositivo'}</h1><p class="page-subtitle">${ex ? 'Inscribe en recepción a quien llega sin pre-inscripción. Al terminar podrás recepcionar el equipo de inmediato.' : 'Portal público para enrolamiento de computadores con validación de RUT.'}</p></div></div>
   <div id="pre-ok" class="card" style="display:none;max-width:600px;margin:0 auto 1.5rem;border-top:4px solid var(--inacap-rojo);text-align:center"></div>
@@ -1403,8 +1459,9 @@ function preEnviar(ex) {
 /* ---------- PANEL ---------- */
 function vistaPanel() {
   const u = usuario(), n = e => delAnio().filter(o => Array.isArray(e) ? e.includes(o.estado) : o.estado === e).length;
-  const mods = [['Pre-inscripción QR', 'Paso 01 • Móvil', 'Portal abierto para escanear con el código QR. Captura de RUT, servicios y consentimiento informado.', 'preinscripcion', 'admin'], ['Recepción', 'Paso 02 • Recepción', 'Búsqueda por nombre o RUT, inspección visual, ticket y asignación del técnico.', 'recepcion', 'admin'], ['Taller Técnico', 'Pasos 03-05 • Taller', 'Encendido, síntomas, confirmación de servicios, checklist con motivo de falla, sugerencias y bitácora.', 'taller', 'admin'], ['Retiro y Cierre', 'Pasos 06-09 • Retiro y cierre', 'Llamada al cliente, prueba junto a él (visto bueno final), retiro por terceros y cierre. La encuesta se envía al correo.', 'entrega', 'admin'], ['Equipos por Estudiante', 'Supervisión • Estudiantes', 'Revisa qué equipos atendió cada estudiante, su estado y la bitácora.', 'estudiantes', 'todos'], ['Reportes y Métricas', 'Supervisión • Reportería', 'Servicios atendidos, satisfacción promedio y estado de los equipos.', 'metricas', 'todos']].filter(m => m[4] === 'todos' || u.rol === 'admin');
-  const abrir = o => u.rol === 'admin' ? (o.estado === 'Preinscrito' ? `recepcion?orden=${o.id}` : EDITABLES.includes(o.estado) ? `taller/${o.id}` : o.estado === 'Listo para Entrega' ? `entrega?orden=${o.id}` : `estudiantes?orden=${o.id}`) : (o.estado === 'Preinscrito' ? null : `estudiantes?orden=${o.id}`);
+  const mods = [['Pre-inscripción QR', 'Paso 01 • Móvil', 'Portal abierto para escanear con el código QR. Captura de RUT, servicios y consentimiento informado.', 'preinscripcion', 'admin'], ['Recepción', 'Paso 02 • Recepción', 'Búsqueda por nombre o RUT, inspección visual, ticket y asignación del técnico.', 'recepcion', 'admin'], ['Taller Técnico', 'Pasos 03-05 • Taller', 'Encendido, síntomas, confirmación de servicios, checklist con motivo de falla, sugerencias y bitácora.', 'taller', 'admin'], ['Retiro y Cierre', 'Pasos 06-09 • Retiro y cierre', 'Llamada al cliente, prueba junto a él (visto bueno final), retiro por terceros y cierre. La encuesta se envía al correo.', 'entrega', 'admin'], ['Equipos por Estudiante', 'Supervisión • Estudiantes', 'Revisa qué equipos atendió cada estudiante, su estado y la bitácora.', 'estudiantes', 'todos'], ['Reportes y Métricas', 'Supervisión • Reportería', 'Servicios atendidos, satisfacción promedio y estado de los equipos.', 'metricas', 'todos']].filter(m => cumple(ACCESO[m[3]]));
+  // Según los permisos: la pantalla donde se trabaja ese estado o, si no, la ficha en solo lectura
+  const abrir = o => o.estado === 'Preinscrito' ? (puede('recepcion') ? `recepcion?orden=${o.id}` : null) : EDITABLES.includes(o.estado) && puede('taller') ? `taller/${o.id}` : o.estado === 'Listo para Entrega' && puede('entrega') ? `entrega?orden=${o.id}` : puede('estudiantes') ? `estudiantes?orden=${o.id}` : puede('recepcion') ? `recepcion?orden=${o.id}` : null;
   return `<div class="page-header"><div><div class="step-indicator">Sistema de Gestión Institucional • 9 Pasos Operativos</div><h1 class="page-title">Panel de Control y Trazabilidad</h1><p class="page-subtitle">Seguimiento en tiempo real de los equipos de la jornada técnica comunitaria.</p></div></div>
   <div class="grid-4"><div class="stat-card"><div class="stat-val">${n('Preinscrito')}</div><div class="stat-label">Pre-inscritos (QR)</div></div><div class="stat-card"><div class="stat-val">${n(['En Taller', 'Pausado'])}</div><div class="stat-label">En Taller Técnico</div></div><div class="stat-card"><div class="stat-val">${n('Listo para Entrega')}</div><div class="stat-label">Listos para Entrega</div></div><div class="stat-card"><div class="stat-val">${n('Entregado Conforme')}</div><div class="stat-label">Entregados Conformes</div></div></div>
   <div class="card" style="margin-top:2rem"><div class="card-header"><h2 class="card-title">Tus módulos</h2></div><div class="grid-3">${mods.map(m => `<div class="card-modulo"><div><span class="modulo-paso-badge">${m[1]}</span><h3 style="font-size:1.1rem;font-weight:800;margin-bottom:.4rem">${m[0]}</h3><p style="font-size:.84rem;color:var(--gris-medio);margin-bottom:1.25rem;line-height:1.45">${m[2]}</p></div><a href="#/${m[3]}" class="btn btn-outline btn-sm btn-block">Abrir ➔</a></div>`).join('')}</div></div>
@@ -1468,17 +1525,16 @@ function recepcionar() {
 /* ---------- TALLER ---------- */
 let ordenActiva = null, filtroTxt = '', filtroSrv = '';
 function vistaTaller() {
-  const u = usuario(), t = u.rol === 'tecnico';
+  const u = usuario(), t = soloMios();
   return `<div class="page-header"><div><div class="step-indicator">Pasos 03 a 05 • Laboratorio Técnico</div><h1 class="page-title">${t ? 'Mi Mesa de Taller' : 'Mesa de Trabajo y Checklists de Taller'}</h1><p class="page-subtitle">${t ? 'Estos equipos te los asignó Recepción. Inicia la atención de uno; los que ya atiendes aparecen abajo, en "Mis equipos atendidos".' : 'Verifica el encendido, toma los síntomas, confirma los servicios con el cliente y completa el checklist.'}</p></div><div><span class="badge" style="background:#F4F4F5;color:#18181B;border:1px solid #E4E4E7;padding:.4rem .8rem;font-weight:700">Privacidad Activa: RUT Enmascarado</span></div></div>
   <div class="card barra-filtros"><input type="search" id="t-txt" class="form-control" style="flex:1;min-width:220px" placeholder="Buscar por etiqueta, titular o equipo..."><select id="t-srv" class="form-control" style="width:200px"><option value="">Todos los servicios</option>${SERVICIOS.map(s => `<option>${s.n}</option>`).join('')}</select></div>
   <div id="t-tablero" class="kanban-board" style="${t ? 'grid-template-columns:1fr' : ''}"></div>${t ? '<div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Mis equipos atendidos</h2><span class="badge" id="t-cntmis">0</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Etiqueta</th><th>Equipo</th><th>Servicios</th><th>Estado</th><th>Ingreso</th><th style="text-align:right">Acción</th></tr></thead><tbody id="t-mis"></tbody></table></div></div>' : ''}`;
 }
 function visiblesTaller() {
-  const u = usuario(); return delAnio().filter(o => (u.rol !== 'tecnico' || o.tecnico === u.n) && !['Preinscrito'].includes(o.estado) || (u.rol === 'admin'))
-    .filter(o => (u.rol === 'admin' || o.tecnico === u.n)).filter(o => !filtroSrv || o.servicios.includes(filtroSrv)).filter(o => !filtroTxt || norm([o.etiqueta, o.cliente.nombre, o.equipo.marca, o.equipo.modelo, o.equipo.tipo].join(' ')).includes(norm(filtroTxt)));
+  const u = usuario(); return delAnio().filter(o => !soloMios() || o.tecnico === u.n).filter(o => !filtroSrv || o.servicios.includes(filtroSrv)).filter(o => !filtroTxt || norm([o.etiqueta, o.cliente.nombre, o.equipo.marca, o.equipo.modelo, o.equipo.tipo].join(' ')).includes(norm(filtroTxt)));
 }
 function pintarTaller() {
-  const u = usuario(), t = u.rol === 'tecnico', v = visiblesTaller();
+  const u = usuario(), t = soloMios(), v = visiblesTaller();
   const col = (titulo, color, lista) => `<div class="kanban-col" style="border-top:3px solid ${color}"><div class="kanban-col-header" style="border-bottom-color:${color}"><div class="kanban-col-title">${titulo}</div><span class="kanban-counter" style="background:${color}">${lista.length}</span></div><div class="kanban-cards">${lista.length ? lista.map(o => `<div class="kanban-card" data-acc="abrirMesa" data-id="${o.id}"><div class="kanban-card-header"><span class="kanban-code">${o.etiqueta}</span><span class="badge ${o.estado === 'En Taller' ? 'badge-taller' : o.estado === 'Pausado' ? 'badge-pausado' : 'badge-recepcionado'}">${esc(textoServicios(o))}</span></div><div class="kanban-card-title">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} ${esc(o.equipo.modelo)}</div><div class="kanban-card-meta"><div>Titular: <strong>${esc(o.cliente.nombre)}</strong> (${maskRut(o.cliente.rut)})</div><div>Cliente reporta: <em>${esc(o.falla.length > 90 ? o.falla.slice(0, 90) + '…' : o.falla)}</em></div>${t ? '' : `<div>Técnico: ${o.tecnico ? esc(o.tecnico) : '<em style="color:var(--inacap-rojo)">Sin asignar</em>'}</div>`}</div><div style="margin-top:.75rem;display:flex;justify-content:space-between;align-items:center"><small style="color:var(--gris-medio);font-size:.74rem">${o.ingreso}</small><span class="btn btn-outline btn-sm" style="padding:.2rem .55rem;font-size:.74rem">${t && o.estado === 'Recepcionado' ? 'Iniciar atención' : 'Abrir Mesa'}</span></div></div>`).join('') : '<div style="text-align:center;color:var(--gris-claro);font-size:.8rem;padding:1.5rem 0">Sin órdenes en esta columna.</div>'}</div></div>`;
   $('#t-tablero').innerHTML = col(t ? 'Asignados a mí (En Espera)' : 'Recepcionados (En Espera)', '#121214', v.filter(o => o.estado === 'Recepcionado')) + (t ? '' : col('En Mantención / Taller', '#D3122A', v.filter(o => o.estado === 'En Taller')) + col('Pausado / Cambio de Turno', '#6B7280', v.filter(o => o.estado === 'Pausado')));
   if (t) { const mias = v.filter(o => o.estado !== 'Recepcionado').sort((a, b) => ({ 'En Taller':0, 'Pausado':1 }[a.estado] ?? 2) - ({ 'En Taller':0, 'Pausado':1 }[b.estado] ?? 2) || b.id - a.id); $('#t-cntmis').textContent = mias.length;
@@ -1489,13 +1545,13 @@ function iniTaller(q, param) {
   if (param) abrirMesa(param);
 }
 async function abrirMesa(id) {
-  const o = orden(id), u = usuario(); if (!o || (u.rol === 'tecnico' && o.tecnico !== u.n)) return toast('Ese equipo no está asignado a ti.', 'warning');
-  if (u.rol === 'tecnico' && o.estado === 'Recepcionado') { if (!await confirmar(`¿Iniciar la atención del equipo ${o.etiqueta}? Pasará a "En Taller".`, { titulo: 'Iniciar atención', ok: 'Iniciar atención' })) return; o.estado = 'En Taller'; guardar(); pintarTaller(); }
-  else if (u.rol === 'tecnico' && o.estado === 'Pausado') { if (!await confirmar(`El equipo ${o.etiqueta} está pausado. ¿Retomar el trabajo?`, { titulo: 'Retomar equipo', ok: 'Retomar' })) return; o.estado = 'En Taller'; guardar(); pintarTaller(); }
+  const o = orden(id), u = usuario(), t = soloMios(); if (!o || (t && o.tecnico !== u.n)) return toast('Ese equipo no está asignado a ti.', 'warning');
+  if (t && puede('taller', 'M') && o.estado === 'Recepcionado') { if (!await confirmar(`¿Iniciar la atención del equipo ${o.etiqueta}? Pasará a "En Taller".`, { titulo: 'Iniciar atención', ok: 'Iniciar atención' })) return; o.estado = 'En Taller'; guardar(); pintarTaller(); }
+  else if (t && puede('taller', 'M') && o.estado === 'Pausado') { if (!await confirmar(`El equipo ${o.etiqueta} está pausado. ¿Retomar el trabajo?`, { titulo: 'Retomar equipo', ok: 'Retomar' })) return; o.estado = 'En Taller'; guardar(); pintarTaller(); }
   pintarMesa(o);
 }
 function pintarMesa(o) {
-  ordenActiva = o.id; const lect = !EDITABLES.includes(o.estado) || cerrada(o), ad = usuario().rol === 'admin', d = lect ? 'disabled' : '';
+  ordenActiva = o.id; const lect = !EDITABLES.includes(o.estado) || cerrada(o) || !puede('taller', 'M'), ad = puede('equipos_todos', 'M'), d = lect ? 'disabled' : '';
   modal(`<div class="modal-header"><div><span class="kanban-code">${o.etiqueta}</span><h3 class="modal-title" style="margin-top:.35rem">${esc(o.equipo.tipo)} ${esc(o.equipo.marca)} ${esc(o.equipo.modelo)}</h3><div style="font-size:.85rem;color:var(--gris-medio)">Titular: ${esc(o.cliente.nombre)} | Tel: ${esc(o.cliente.tel)}</div></div><button class="modal-close" data-acc="cerrarModal">&times;</button></div>
   <div id="m-prog"></div>${lect ? '<div style="background:#F4F5F7;border:1px solid var(--border-card);border-radius:6px;padding:.6rem .85rem;margin-bottom:1rem;font-size:.82rem;color:var(--gris-medio);font-weight:600">Este equipo ya salió del taller: la ficha está en modo lectura.</div>' : ''}
   <div style="background:#F9FAFB;border:1px solid var(--border-card);border-radius:6px;padding:1rem;margin-bottom:1.25rem"><div style="font-size:.85rem"><strong>Servicios solicitados por el cliente:</strong> <span style="color:var(--inacap-rojo);font-weight:700">${esc(textoServicios(o))}</span></div><div style="margin-top:.75rem;font-size:.85rem;background:#FFF8F8;border:1px solid var(--inacap-rojo-borde);border-left:4px solid var(--inacap-rojo);border-radius:4px;padding:.6rem .8rem"><strong style="color:var(--inacap-rojo)">Observación del cliente (falla reportada):</strong><div style="margin-top:.2rem">${esc(o.falla)}</div></div><div style="margin-top:.5rem;font-size:.85rem;color:var(--text-secondary)"><strong>Inspección visual previa (recepción):</strong> ${esc(o.inspeccion || 'Sin observaciones previas')}</div></div>
@@ -1543,7 +1599,7 @@ function vistaEntrega() {
   <div class="card"><div class="card-header"><h2 class="card-title">Equipos Listos para Entrega</h2><span class="badge badge-listo" id="e-cnt">0 listos</span></div><div class="table-responsive"><table class="table"><thead><tr><th>N° Orden</th><th>Dispositivo</th><th>Titular</th><th>Servicios</th><th>Llamada al Cliente</th><th style="text-align:right">Acción</th></tr></thead><tbody id="e-listos"></tbody></table></div></div>
   <div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Fichas Cerradas y Equipos en Custodia</h2></div><div class="table-responsive"><table class="table"><thead><tr><th>N° Orden</th><th>Dispositivo</th><th>Titular</th><th>Cierre</th><th>Encuesta</th><th>Estado</th></tr></thead><tbody id="e-cerr"></tbody></table></div></div>`;
 }
-const misOrdenes = () => { const u = usuario(); return delAnio().filter(o => u.rol === 'admin' || o.tecnico === u.n); };
+const misOrdenes = () => { const u = usuario(); return delAnio().filter(o => !soloMios() || o.tecnico === u.n); };
 function pintarEntrega() {
   const l = misOrdenes().filter(o => o.estado === 'Listo para Entrega'), c = misOrdenes().filter(o => ['Entregado Conforme', 'En Custodia'].includes(o.estado)); $('#e-cnt').textContent = l.length + ' listos';
   $('#e-listos').innerHTML = l.length ? l.map(o => `<tr><td><span class="kanban-code">${o.etiqueta}</span></td><td><strong>${esc(o.equipo.tipo)} ${esc(o.equipo.marca)}</strong><br><small style="color:var(--gris-medio)">${esc(o.equipo.modelo)}</small></td><td>${esc(o.cliente.nombre)}<br><small>${esc(o.cliente.tel)}</small></td><td><span style="font-weight:700">${esc(textoServicios(o))}</span></td><td>${o.llamada ? '<span class="badge badge-entregado">Contactado</span>' : `<button class="btn btn-outline btn-sm" data-acc="llamada" data-id="${o.id}">Registrar llamada</button>`}</td><td style="text-align:right"><button class="btn btn-secondary btn-sm" data-acc="abrirEntrega" data-id="${o.id}">Entregar y cerrar ➔</button></td></tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--gris-medio)">No hay equipos en espera de entrega.</td></tr>';
@@ -1637,14 +1693,60 @@ function tablaClinicas() {
     return `<tr><td><strong>${esc(c.nombre)}</strong></td><td><span class="badge ${c.estado === 'Activa' ? 'badge-listo' : 'badge-custodia'}">${c.estado === 'Activa' ? 'Activa (abierta)' : 'Cerrada (solo lectura)'}</span></td><td>${os.length}</td><td>${os.filter(o => o.estado === 'Entregado Conforme').length}</td><td>${os.filter(o => EN_PROCESO.includes(o.estado)).length}</td><td>${enc.filter(e => e.respondida).length} / ${enc.length}</td><td style="text-align:right;white-space:nowrap"><button class="btn btn-outline btn-sm" data-acc="exportarClin" data-id="${c.id}">Exportar</button> ${c.estado === 'Activa' ? `<button class="btn btn-secondary btn-sm" data-acc="cerrarClin" data-id="${c.id}">Cerrar edición</button>` : `<button class="btn btn-outline btn-sm" data-acc="reabrirClin" data-id="${c.id}" ${hayAbierta ? 'disabled title="Primero cierra la edición abierta"' : ''}>Reabrir</button>`}</td></tr>`; }).join('');
   return `<div class="card"><div class="card-header"><h2 class="card-title">Ediciones de la Clínica del PC</h2><span style="font-size:.8rem;color:var(--gris-medio);font-weight:600">Una edición por año • solo una abierta a la vez</span></div><p style="font-size:.82rem;color:var(--gris-medio);line-height:1.5;margin:.5rem 0 1rem">Cada año tiene su propia edición: equipos, checklists, bitácoras y encuestas quedan separados por año. Las ediciones <strong>cerradas</strong> son de solo lectura y se pueden <strong>exportar</strong> (en el sistema real se descarga un Excel con varias hojas; aquí, un CSV).</p><div class="table-responsive"><table class="table"><thead><tr><th>Edición</th><th>Estado</th><th>Equipos</th><th>Entregados</th><th>En proceso</th><th>Encuestas</th><th style="text-align:right">Acciones</th></tr></thead><tbody>${filas}</tbody></table></div></div>
   <div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Crear la edición de un nuevo año</h2></div>${hayAbierta ? '<p style="font-size:.82rem;color:var(--inacap-rojo);font-weight:600;margin-bottom:.75rem">Para crear la edición de un nuevo año, primero cierra la que está abierta.</p>' : ''}<div class="grid-3"><div class="form-group"><label class="form-label required">Año</label><input type="number" id="cl-anio" class="form-control" value="${sig}"></div><div class="form-group"><label class="form-label">Nombre (opcional)</label><input id="cl-nombre" class="form-control" placeholder="Clínica del PC ${sig}"></div><div class="form-group"><label class="form-label">Checklists</label><select id="cl-copiar" class="form-control"><option value="">Partir con los checklists por defecto</option>${S.clinicas.map(c => `<option value="${c.id}">Copiar los de la ${esc(c.nombre)}</option>`).join('')}</select></div></div><button class="btn btn-primary btn-sm" data-acc="crearClin" ${hayAbierta ? 'disabled' : ''}>Crear edición</button></div>
-  <div style="height:1.5rem"></div>`;
+`;
 }
+function filasUsuarios() {
+  const yo = usuario().u, ed = puede('usuarios', 'M');
+  return S.usuarios.map(u => { const propio = u.u === yo, p = perfilDe(u);
+    const celda = ed && !propio ? `<select class="form-control" style="font-size:.82rem;padding:.35rem .5rem;min-width:190px" data-usuario="${esc(u.u)}" data-campo="perfil">${S.perfiles.map(x => `<option value="${esc(x.id)}" ${x.id === u.perfil ? 'selected' : ''}>${esc(x.nombre)}${x.vigente ? '' : ' (de baja)'}</option>`).join('')}</select>` : `${esc(p ? p.nombre : '—')}${propio ? ' <small style="color:var(--gris-medio)">(tú)</small>' : ''}`;
+    return `<tr style="${u.activo === false ? 'opacity:.6' : ''}"><td><span class="kanban-code">${esc(u.u)}</span></td><td>${esc(u.n)}</td><td>${esc(u.correo || '—')}</td><td>${celda}</td><td style="text-align:center"><input type="checkbox" data-usuario="${esc(u.u)}" data-campo="activo" ${u.activo === false ? '' : 'checked'} ${ed && !propio ? '' : 'disabled'} style="width:17px;height:17px;accent-color:var(--inacap-rojo)"></td></tr>`; }).join('');
+}
+
+let perfilSel = null;
+function pintarPerfiles() {
+  const caja = $('#a-perfiles'); if (!caja) return;
+  const yo = usuario(), nuevo = perfilSel === 'nuevo';
+  if (!nuevo && !S.perfiles.some(p => p.id === perfilSel)) perfilSel = S.perfiles[0].id;
+  const p = nuevo ? { nombre: '', descripcion: '', vigente: true, permisos: {}, codigo: null } : S.perfiles.find(x => x.id === perfilSel);
+  const propio = !nuevo && p.id === yo.perfil, esAdmin = p.codigo === 'admin';
+  const editable = nuevo ? puede('perfiles', 'I') : (!esAdmin && !propio && puede('perfiles', 'M'));
+  const nUsu = id => S.usuarios.filter(u => u.perfil === id).length;
+  const nota = esAdmin ? 'El <strong>Administrador General</strong> tiene acceso total y no se puede modificar.' : propio ? 'Este es <strong>tu propio perfil</strong>: no puedes modificarlo (así no te quitas el acceso por error).' : !editable ? 'Tu perfil solo permite consultar los perfiles.' : p.codigo ? 'Perfil del sistema: puedes cambiar sus permisos o darlo de baja, pero no eliminarlo.' : '';
+  let area = '';
+  const filas = APPS.map(([cod, nom, ar, ayuda]) => { const cab = ar !== area ? `<tr class="area"><td colspan="5">${esc(ar)}</td></tr>` : ''; area = ar;
+    return cab + `<tr><td>${esc(nom)}</td>${ACCIONES.map(([a, an]) => ayuda[a] ? `<td><input type="checkbox" data-app="${cod}" data-pacc="${a}" ${esAdmin || (p.permisos[cod] || []).includes(a) ? 'checked' : ''} ${editable ? '' : 'disabled'} title="${esc(an + ': ' + ayuda[a])}"></td>` : '<td class="no-aplica">—</td>').join('')}</tr>`; }).join('');
+  caja.innerHTML = `<div class="card-header"><h2 class="card-title">Perfiles y permisos</h2><span style="font-size:.8rem;color:var(--gris-medio);font-weight:600">Qué puede hacer cada usuario</span></div>
+  <div class="perfiles-grid" style="margin-top:.75rem"><div>${S.perfiles.map(x => `<button class="item-perfil ${x.id === perfilSel ? 'activo' : ''} ${x.vigente ? '' : 'de-baja'}" data-acc="selPerfil" data-id="${esc(x.id)}"><strong>${esc(x.nombre)}</strong><small>${x.codigo ? 'Sistema' : 'Personalizado'}${x.vigente ? '' : ' • de baja'} • ${nUsu(x.id)} usuario(s)</small></button>`).join('')}${nuevo ? '<button class="item-perfil activo"><strong>Nuevo perfil</strong><small>Sin guardar</small></button>' : ''}${puede('perfiles', 'I') ? '<button class="btn btn-secondary btn-sm btn-block" data-acc="nuevoPerfil" style="margin-top:.25rem">+ Nuevo perfil</button>' : ''}</div>
+  <div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem"><h3 style="font-size:1.05rem;font-weight:800">${nuevo ? 'Nuevo perfil' : esc(p.nombre)}</h3><span class="badge ${p.codigo ? 'badge-custodia' : 'badge-listo'}">${p.codigo ? 'Sistema' : 'Personalizado'}</span></div>
+  ${nota ? `<div class="nota-perfil">${nota}</div>` : ''}
+  <div class="grid-2"><div class="form-group"><label class="form-label required">Nombre</label><input id="pf-nombre" class="form-control" maxlength="60" value="${esc(p.nombre)}" placeholder="Ej.: Ayudante de taller" ${editable ? '' : 'disabled'}></div>${nuevo ? `<div class="form-group"><label class="form-label">Partir de los permisos de</label><select id="pf-copiar" class="form-control"><option value="">Ninguno (sin permisos)</option>${S.perfiles.map(x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('')}</select></div>` : '<div></div>'}</div>
+  <div class="form-group"><label class="form-label">Descripción</label><input id="pf-desc" class="form-control" maxlength="250" value="${esc(p.descripcion)}" placeholder="Qué hace quien tiene este perfil" ${editable ? '' : 'disabled'}></div>
+  <label style="display:flex;gap:.55rem;align-items:flex-start;font-size:.85rem;cursor:pointer;margin-bottom:1rem"><input type="checkbox" id="pf-vig" ${p.vigente ? 'checked' : ''} ${editable ? '' : 'disabled'} style="margin-top:.2rem;accent-color:var(--inacap-rojo)"><span><strong>Vigente</strong> — si lo das de baja, los usuarios con este perfil no podrán ingresar al sistema.</span></label>
+  <div class="table-responsive"><table class="tabla-permisos"><thead><tr><th>Aplicación</th>${ACCIONES.map(([, an]) => `<th>${an}</th>`).join('')}</tr></thead><tbody id="pf-tabla">${filas}</tbody></table></div>
+  <p style="font-size:.78rem;color:var(--gris-medio);margin-top:.6rem">Pasa el cursor sobre una casilla para ver qué permite. Al marcar Ingresar, Modificar o Eliminar se marca también Consultar.</p>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:1rem">${editable ? `<button class="btn btn-primary btn-sm" data-acc="guardarPerfil">${nuevo ? 'Crear perfil' : 'Guardar cambios'}</button>` : ''}${!nuevo && editable && !p.codigo && puede('perfiles', 'E') ? '<button class="btn btn-outline btn-sm" data-acc="eliminarPerfil">Eliminar perfil</button>' : ''}<span style="font-size:.8rem;color:var(--gris-medio)">${nuevo ? '' : nUsu(p.id) + ' usuario(s) con este perfil.'}</span></div></div></div>`;
+  const tabla = $('#pf-tabla');
+  tabla.onchange = e => { const c = e.target; if (!c.dataset.app) return; const her = [...tabla.querySelectorAll(`input[data-app="${c.dataset.app}"]`)], con = her.find(h => h.dataset.pacc === 'C');
+    if (c.dataset.pacc !== 'C' && c.checked && con) con.checked = true; if (c.dataset.pacc === 'C' && !c.checked) her.forEach(h => h.checked = false); };
+  const cp = $('#pf-copiar'); if (cp) cp.onchange = e => { const o = S.perfiles.find(x => x.id === e.target.value), perm = o ? (o.codigo === 'admin' ? Object.fromEntries(APPS.map(([c, , , a]) => [c, Object.keys(a)])) : o.permisos) : {};
+    tabla.querySelectorAll('input').forEach(i => { i.checked = (perm[i.dataset.app] || []).includes(i.dataset.pacc); }); };
+}
+let adminTab = null;
+const TABS_ADMIN = [['clinicas', 'Clínicas por año', 'clinicas'], ['usuarios', 'Usuarios', 'usuarios'], ['perfiles', 'Perfiles y permisos', 'perfiles'], ['checklists', 'Checklists', 'checklists']];
 function vistaAdmin() {
-  return `<div class="page-header"><div><div class="step-indicator">Administración • Carga masiva por CSV</div><h1 class="page-title">Administración del Sistema</h1><p class="page-subtitle">Administra las ediciones anuales de la Clínica del PC (y expórtalas), y crea docentes, técnicos y checklists subiendo un archivo CSV. Siempre verás una vista previa antes de guardar.</p></div></div>
-  ${tablaClinicas()}
-  <div class="card"><div class="card-header"><h2 class="card-title">Cargar usuarios desde CSV</h2><button class="btn btn-outline btn-sm" data-acc="plantUsu">Descargar plantilla CSV</button></div><p style="font-size:.82rem;color:var(--gris-medio);line-height:1.5;margin:.5rem 0 1rem">Columnas: <code>nombre_usuario</code> <code>nombre_completo</code> <code>correo</code> <code>rol</code>. El rol puede ser <code>docente</code> o <code>tecnico</code>. Los usuarios que ya existen se omiten.</p><input type="file" id="a-usu" accept=".csv,text/csv"><div id="a-usu-r"></div></div>
-  <div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Cargar checklists desde CSV</h2><button class="btn btn-outline btn-sm" data-acc="plantChk">Descargar plantilla CSV</button></div><p style="font-size:.82rem;color:var(--gris-medio);line-height:1.5;margin:.5rem 0 1rem">Columnas: <code>tipo_servicio</code> <code>codigo</code> <code>descripcion</code>. La lista de cada servicio incluido en el archivo reemplaza a la anterior y se usa en los <strong>equipos nuevos</strong>.</p><input type="file" id="a-chk" accept=".csv,text/csv"><div id="a-chk-r"></div></div>
-  <div class="card" style="margin-top:1.5rem"><div class="card-header"><h2 class="card-title">Usuarios registrados</h2><span class="badge">${S.usuarios.length}</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead><tbody>${S.usuarios.map(u => `<tr><td><span class="kanban-code">${esc(u.u)}</span></td><td>${esc(u.n)}</td><td>${esc(u.correo || '—')}</td><td>${esc(ROLES[u.rol])}</td></tr>`).join('')}</tbody></table></div></div>`;
+  // Separada por lo que se administra: una pestaña por tema (solo las que permite el perfil)
+  const tabs = TABS_ADMIN.filter(t => puede(t[2]));
+  if (!tabs.some(t => t[0] === adminTab)) adminTab = tabs.length ? tabs[0][0] : null;
+  const panel = (id, html) => `<section class="panel-admin" data-panel="${id}" style="${id === adminTab ? '' : 'display:none'}">${html}</section>`;
+  return `<div class="page-header"><div><div class="step-indicator">Administración • Clínicas, usuarios, perfiles y checklists</div><h1 class="page-title">Administración del Sistema</h1><p class="page-subtitle">Administra las ediciones anuales de la Clínica del PC (y expórtalas), los usuarios, los perfiles con sus permisos, y los checklists. Las cargas por CSV muestran una vista previa antes de guardar.</p></div></div>
+  <div class="tabs-admin">${tabs.map(t => `<button class="tab-admin ${t[0] === adminTab ? 'activa' : ''}" data-acc="tabAdmin" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
+  ${panel('clinicas', puede('clinicas') ? tablaClinicas() : '')}
+  ${panel('perfiles', '<div class="card" id="a-perfiles"></div>')}
+  ${panel('usuarios', `
+  <div class="card" style="${puede('usuarios', 'I') ? '' : 'display:none'}"><div class="card-header"><h2 class="card-title">Cargar usuarios desde CSV</h2><button class="btn btn-outline btn-sm" data-acc="plantUsu">Descargar plantilla CSV</button></div><p style="font-size:.82rem;color:var(--gris-medio);line-height:1.5;margin:.5rem 0 1rem">Columnas: <code>nombre_usuario</code> <code>nombre_completo</code> <code>correo</code> <code>rol</code>. El rol puede ser <code>docente</code> o <code>tecnico</code>. Los usuarios que ya existen se omiten.</p><input type="file" id="a-usu" accept=".csv,text/csv"><div id="a-usu-r"></div></div>
+  <div class="card" style="margin-top:1.5rem;${puede('usuarios') ? '' : 'display:none'}"><div class="card-header"><h2 class="card-title">Usuarios registrados</h2><span class="badge">${S.usuarios.length}</span></div><div class="table-responsive"><table class="table"><thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Perfil</th><th style="text-align:center">Cuenta activa</th></tr></thead><tbody id="a-usuarios">${filasUsuarios()}</tbody></table></div></div>`)}
+  ${panel('checklists', `
+  <div class="card" style="${puede('checklists', 'I') ? '' : 'display:none'}"><div class="card-header"><h2 class="card-title">Cargar checklists desde CSV</h2><button class="btn btn-outline btn-sm" data-acc="plantChk">Descargar plantilla CSV</button></div><p style="font-size:.82rem;color:var(--gris-medio);line-height:1.5;margin:.5rem 0 1rem">Columnas: <code>tipo_servicio</code> <code>codigo</code> <code>descripcion</code>. La lista de cada servicio incluido en el archivo reemplaza a la anterior y se usa en los <strong>equipos nuevos</strong>.</p><input type="file" id="a-chk" accept=".csv,text/csv"><div id="a-chk-r"></div></div>`)}`;
 }
 function parseCSV(txt) {
   txt = txt.replace(/^﻿/, ''); const sep = [',', ';', '\t'].map(s => [s, (txt.split(/\r?\n/)[0].split(s).length)]).sort((a, b) => b[1] - a[1])[0][0], filas = [];
@@ -1659,6 +1761,11 @@ function leerCSV(txt, req) {
 }
 let csvPend = null;
 function iniAdmin() {
+  pintarPerfiles();
+  const tu = $('#a-usuarios'); if (tu) tu.onchange = async e => { const x = S.usuarios.find(u => u.u === e.target.dataset.usuario); if (!x) return;
+    if (e.target.dataset.campo === 'perfil') { const np = S.perfiles.find(p => p.id === e.target.value); if ((np.codigo === 'admin' || perfilDe(x).codigo === 'admin') && perfilDe(usuario()).codigo !== 'admin') { toast('Solo el Administrador General puede asignar o quitar el perfil de Administrador.', 'danger'); return render(); } x.perfil = np.id; }
+    else x.activo = e.target.checked;
+    guardar(); toast(`${x.n}: perfil "${perfilDe(x).nombre}", cuenta ${x.activo === false ? 'inactiva' : 'activa'}.`); tu.innerHTML = filasUsuarios(); pintarPerfiles(); };
   $('#a-usu').onchange = async e => { const r = leerCSV(await e.target.files[0].text(), ['nombre_usuario', 'nombre_completo', 'rol']); if (r.error) return $('#a-usu-r').innerHTML = `<p style="color:var(--inacap-rojo);font-weight:700;margin-top:1rem">${r.error}</p>`;
     const ex = new Set(S.usuarios.map(u => u.u)), vistos = new Set(), res = r.filas.map(f => { const rol = { docente:'docente', profesor:'docente', tecnico:'tecnico', alumno:'tecnico' }[norm(f.rol)]; let est = 'nuevo', mot = 'Se creará'; if (!/^[A-Za-z0-9._-]{3,50}$/.test(f.nombre_usuario)) { est = 'error'; mot = 'Usuario inválido (3 a 50 caracteres: letras, números, . _ -)'; } else if (!f.nombre_completo) { est = 'error'; mot = 'Falta el nombre completo'; } else if (!rol) { est = 'error'; mot = 'Rol inválido (use docente o tecnico)'; } else if (vistos.has(f.nombre_usuario)) { est = 'error'; mot = 'Usuario repetido dentro del archivo'; } else if (ex.has(f.nombre_usuario)) { est = 'omitido'; mot = 'Ya existe en el sistema'; } vistos.add(f.nombre_usuario); return { ...f, rol, est, mot }; });
     csvPend = { tipo: 'usu', res }; resumenCSV('a-usu-r', res, ['nombre_usuario', 'nombre_completo', 'rol']); };
@@ -1672,14 +1779,14 @@ function resumenCSV(dest, res, cols) {
 }
 function confirmarCSV() {
   const { tipo, res } = csvPend, ok = res.filter(r => r.est === 'nuevo');
-  if (tipo === 'usu') ok.forEach(r => S.usuarios.push({ u: r.nombre_usuario, n: r.nombre_completo, rol: r.rol, correo: r.correo })); else { if (!activa()) return toast('No hay una Clínica del PC abierta para cargar checklists.', 'danger'); S.plantillas[activa().id] = S.plantillas[activa().id] || {}; SERVICIOS.map(s => s.n).filter(s => ok.some(r => r.servicio === s)).forEach(s => { S.plantillas[activa().id][s] = ok.filter(r => r.servicio === s).map(r => [r.codigo, r.descripcion]); }); }
+  if (tipo === 'usu') ok.forEach(r => S.usuarios.push({ u: r.nombre_usuario, n: r.nombre_completo, perfil: r.rol, activo: true, correo: r.correo })); else { if (!activa()) return toast('No hay una Clínica del PC abierta para cargar checklists.', 'danger'); S.plantillas[activa().id] = S.plantillas[activa().id] || {}; SERVICIOS.map(s => s.n).filter(s => ok.some(r => r.servicio === s)).forEach(s => { S.plantillas[activa().id][s] = ok.filter(r => r.servicio === s).map(r => [r.codigo, r.descripcion]); }); }
   guardar(); toast(tipo === 'usu' ? `${ok.length} usuario(s) creado(s).` : 'Checklists cargados: se usarán en los equipos nuevos.'); csvPend = null; render();
 }
 function descargar(nombre, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' })); a.download = nombre; a.click(); URL.revokeObjectURL(a.href); }
 
 /* ---------- acciones (clics) ---------- */
 const ACC = {
-  entrar: d => { S.sesion = d.u; guardar(); ir(INICIO[usuario().rol]); }, salir: () => { S.sesion = null; guardar(); ir('login'); },
+  entrar: d => { const x = S.usuarios.find(u => u.u === d.u); if (!x || !inicio(x)) return toast('Este usuario no tiene acceso: su cuenta está desactivada o su perfil fue dado de baja.', 'warning'); S.sesion = d.u; guardar(); ir(inicio()); }, salir: () => { S.sesion = null; guardar(); ir('login'); },
   reset: async () => { if (await confirmar('Se borrarán los cambios hechos en esta demostración y se cargarán los datos de ejemplo.', { titulo: 'Restablecer demostración', ok: 'Restablecer' })) { localStorage.removeItem(CLAVE); semilla(); guardar(); toast('Demostración restablecida.'); ir('login'); } },
   cerrarModal: () => cerrarModal(), preEnviar: d => preEnviar(d.ex === '1'), otroEquipo: () => render(),
   marcarServ: (d, e) => e.target.closest('.servicio-opcion').classList.toggle('marcado', e.target.checked),
@@ -1707,13 +1814,29 @@ const ACC = {
   exportarClin: d => { const c = S.clinicas.find(x => x.id === Number(d.id)), os = S.ordenes.filter(o => o.clinica === c.id);
     const filas = [['Etiqueta', 'Estado', 'Ingreso', 'Cierre', 'Cliente', 'Tipo', 'Marca', 'Modelo', 'N° de serie', 'Servicios', 'Falla reportada', 'Encendido', 'Técnico', 'Checklist OK', 'Checklist con falla', 'Sugerencias', 'Prueba conjunta']].concat(os.map((o, i) => { const it = Object.values(o.checklist); return [o.etiqueta, o.estado, o.ingreso, o.cierre || '', 'Cliente ' + String(i + 1).padStart(3, '0'), o.equipo.tipo, o.equipo.marca, o.equipo.modelo, o.equipo.serie, o.servicios.join(', '), o.falla, textoEnc(o.encendido), o.tecnico || '', it.filter(x => x.r === 'OK').length, it.filter(x => x.r === 'FALLA').length, o.sugerencias, o.prueba || '']; }));
     descargar(`clinica_del_pc_${c.anio}_anonimizado.csv`, filas.map(f => f.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';')).join('\n')); toast('Exportación anonimizada (sin RUT, nombres, teléfonos ni correos). En el sistema real es un Excel con varias hojas.'); },
+  tabAdmin: d => { adminTab = d.t; $$('.tab-admin').forEach(b => b.classList.toggle('activa', b.dataset.t === d.t)); $$('.panel-admin').forEach(p => p.style.display = p.dataset.panel === d.t ? '' : 'none'); },
+  selPerfil: d => { perfilSel = d.id; pintarPerfiles(); },
+  nuevoPerfil: () => { perfilSel = 'nuevo'; pintarPerfiles(); },
+  guardarPerfil: async () => { const nuevo = perfilSel === 'nuevo', nombre = $('#pf-nombre').value.trim().replace(/\s+/g, ' ');
+    if (nombre.length < 3) return toast('El nombre del perfil debe tener al menos 3 caracteres.', 'danger');
+    if (S.perfiles.some(p => p.id !== perfilSel && norm(p.nombre) === norm(nombre))) return toast(`Ya existe un perfil llamado "${nombre}".`, 'danger');
+    const permisos = {}; $$('#pf-tabla input:checked').forEach(c => (permisos[c.dataset.app] = permisos[c.dataset.app] || []).push(c.dataset.pacc));
+    const vigente = $('#pf-vig').checked, p = nuevo ? { id: 'p' + Date.now(), codigo: null } : S.perfiles.find(x => x.id === perfilSel);
+    const afectados = S.usuarios.filter(u => u.perfil === p.id && u.activo !== false).length;
+    if (!nuevo && p.vigente && !vigente && afectados && !await confirmar(`Los ${afectados} usuario(s) con el perfil "${p.nombre}" no podrán ingresar al sistema mientras esté de baja. ¿Continuar?`, { titulo: 'Dar de baja el perfil', ok: 'Dar de baja' })) return;
+    Object.assign(p, { nombre, descripcion: $('#pf-desc').value.trim(), vigente, permisos }); if (nuevo) S.perfiles.push(p);
+    perfilSel = p.id; guardar(); toast(nuevo ? `Se creó el perfil "${nombre}".` : `Se guardó el perfil "${nombre}".`); render(); },
+  eliminarPerfil: async () => { const p = S.perfiles.find(x => x.id === perfilSel), n = S.usuarios.filter(u => u.perfil === p.id).length;
+    if (n) return toast(`El perfil tiene ${n} usuario(s): cámbiales el perfil o dalo de baja.`, 'danger');
+    if (!await confirmar(`Se eliminará el perfil "${p.nombre}". Esta acción no se puede deshacer.`, { titulo: 'Eliminar perfil', ok: 'Eliminar' })) return;
+    S.perfiles = S.perfiles.filter(x => x !== p); perfilSel = null; guardar(); toast(`Se eliminó el perfil "${p.nombre}".`); render(); },
   plantUsu: () => descargar('plantilla_usuarios.csv', 'nombre_usuario;nombre_completo;correo;rol\nmgonzalez;Marta González Rojas;mgonzalez@inacap.cl;docente\njperez;Juan Pérez Soto;jperez@alumnos.inacap.cl;tecnico\n'),
   plantChk: () => descargar('plantilla_checklists.csv', 'tipo_servicio;codigo;descripcion\n' + SERVICIOS.flatMap(s => (((S.plantillas[(activa() || vista()).id] || {})[s.n]) || CATALOGO[s.n]).map(([c, d]) => `${s.n};${c};${d}`)).join('\n') + '\n'), confCSV: () => confirmarCSV()
 };
 document.addEventListener('click', e => { const a = e.target.closest('[data-acc]'); if (!a || a.matches('input[type=radio],input[type=checkbox]')) return; ACC[a.dataset.acc]?.(a.dataset, e); });
 document.addEventListener('change', e => { const a = e.target.closest('input[type=radio][data-acc],input[type=checkbox][data-acc]'); if (a) ACC[a.dataset.acc]?.(a.dataset, e); });
 
-cargar(); if (!location.hash) location.hash = S.sesion ? '#/' + INICIO[usuario().rol] : '#/login'; render();
+cargar(); if (!location.hash) location.hash = S.sesion && usuario() && inicio() ? '#/' + inicio() : '#/login'; render();
 </script>
 </body>
 </html>

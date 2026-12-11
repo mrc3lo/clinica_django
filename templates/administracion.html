@@ -26,6 +26,28 @@
     .ayuda-csv code { background:#F4F5F7; padding:0.1rem 0.35rem; border-radius:4px; }
     .acciones-carga { display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center; margin-top:1rem; }
     .cargando-txt { color:var(--gris-medio); font-size:0.85rem; }
+    /* Perfiles */
+    .perfiles-grid { display:grid; grid-template-columns:minmax(230px, 300px) 1fr; gap:1.5rem; align-items:start; }
+    @media (max-width: 900px) { .perfiles-grid { grid-template-columns:1fr; } }
+    .lista-perfiles { list-style:none; margin:0; padding:0; }
+    .item-perfil { display:block; width:100%; text-align:left; background:none; border:1px solid var(--border-card); border-radius:var(--radius-sm); padding:0.7rem 0.85rem; margin-bottom:0.5rem; cursor:pointer; font:inherit; color:inherit; }
+    .item-perfil:hover { border-color:#C9CDD3; background:#FAFAFB; }
+    .item-perfil.activo { border-color:var(--inacap-rojo); background:#FFF5F6; box-shadow:inset 3px 0 0 var(--inacap-rojo); }
+    .item-perfil strong { display:block; font-size:0.9rem; }
+    .item-perfil small { color:var(--gris-medio); font-size:0.76rem; }
+    .item-perfil.de-baja strong { color:var(--gris-medio); text-decoration:line-through; }
+    .tabla-permisos { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    .tabla-permisos th, .tabla-permisos td { padding:0.5rem 0.6rem; border-bottom:1px solid var(--border-card); }
+    .tabla-permisos th { font-size:0.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--gris-medio); text-align:center; }
+    .tabla-permisos th:first-child, .tabla-permisos td:first-child { text-align:left; }
+    .tabla-permisos td { text-align:center; }
+    .tabla-permisos tr.area td { background:#F4F5F7; font-weight:800; font-size:0.74rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-secondary); text-align:left; }
+    .tabla-permisos input[type=checkbox] { width:18px; height:18px; accent-color:var(--inacap-rojo); cursor:pointer; }
+    .tabla-permisos input[type=checkbox]:disabled { cursor:not-allowed; }
+    .tabla-permisos .no-aplica { color:#C9CDD3; }
+    .nota-perfil { background:#F4F5F7; border-radius:var(--radius-sm); padding:0.6rem 0.85rem; font-size:0.82rem; color:var(--text-secondary); margin-bottom:1rem; }
+    .acciones-perfil { display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; margin-top:1.25rem; }
+    .select-perfil { font-size:0.82rem; padding:0.35rem 0.5rem; min-width:190px; }
   </style>
 </head>
 <body>
@@ -35,20 +57,21 @@
   <main class="main-content">
     <div class="page-header">
       <div>
-        <div class="step-indicator">Administración • Clínicas por año y carga masiva</div>
+        <div class="step-indicator">Administración • Clínicas por año, usuarios, perfiles y checklists</div>
         <h1 class="page-title">Administración del Sistema</h1>
-        <p class="page-subtitle">Administra las ediciones anuales de la Clínica del PC (y expórtalas a Excel), y crea docentes, técnicos y checklists subiendo un archivo CSV. Siempre verás una vista previa antes de guardar.</p>
+        <p class="page-subtitle">Administra las ediciones anuales de la Clínica del PC (y expórtalas a Excel), los usuarios, los perfiles con sus permisos, y los checklists. Las cargas por CSV muestran una vista previa antes de guardar.</p>
       </div>
     </div>
 
     <div class="tabs-admin">
-      <button class="tab-admin activa" data-panel="panel-clinicas">Clínicas por año</button>
-      <button class="tab-admin" data-panel="panel-usuarios">Usuarios (docentes y técnicos)</button>
-      <button class="tab-admin" data-panel="panel-checklists">Checklists</button>
+      <button class="tab-admin" data-panel="panel-clinicas" data-permiso="clinicas">Clínicas por año</button>
+      <button class="tab-admin" data-panel="panel-usuarios" data-permiso="usuarios">Usuarios</button>
+      <button class="tab-admin" data-panel="panel-perfiles" data-permiso="perfiles">Perfiles y permisos</button>
+      <button class="tab-admin" data-panel="panel-checklists" data-permiso="checklists">Checklists</button>
     </div>
 
     <!-- ===================== CLÍNICAS POR AÑO ===================== -->
-    <section class="panel-admin activo" id="panel-clinicas">
+    <section class="panel-admin" id="panel-clinicas">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">Ediciones de la Clínica del PC</h2>
@@ -67,7 +90,7 @@
         </div>
       </div>
 
-      <div class="card" style="margin-top:1.5rem;">
+      <div class="card" style="margin-top:1.5rem;" id="card-nueva-clinica">
         <div class="card-header"><h2 class="card-title">Crear la edición de un nuevo año</h2></div>
         <div id="aviso-nueva-clinica" class="ayuda-csv" style="display:none; color:var(--inacap-rojo); font-weight:600;"></div>
         <div class="grid-3">
@@ -81,15 +104,15 @@
 
     <!-- ===================== USUARIOS ===================== -->
     <section class="panel-admin" id="panel-usuarios">
-      <div class="card">
+      <div class="card" id="card-carga-usuarios">
         <div class="card-header">
           <h2 class="card-title">Cargar usuarios desde CSV</h2>
           <a href="/api/admin/plantilla-usuarios/" class="btn btn-outline btn-sm">Descargar plantilla CSV</a>
         </div>
         <p class="ayuda-csv">
           Columnas: <code>nombre_usuario</code> <code>nombre_completo</code> <code>correo</code> <code>rol</code> <code>telefono</code> <code>contrasena</code>.<br>
-          El <strong>rol</strong> puede ser <code>docente</code> o <code>tecnico</code>. Si dejas la contraseña vacía se genera una clave inicial aleatoria.
-          Los usuarios que ya existen se omiten.
+          El <strong>rol</strong> puede ser <code>docente</code> o <code>tecnico</code> (reciben ese perfil; después puedes cambiárselo en la tabla de abajo).
+          Si dejas la contraseña vacía se genera una clave inicial aleatoria. Los usuarios que ya existen se omiten.
         </p>
         <div class="zona-archivo" id="zona-usuarios">
           <p style="margin-bottom:0.75rem;" id="nombre-archivo-usuarios">Arrastra tu archivo CSV aquí o</p>
@@ -107,16 +130,58 @@
         </div>
         <div class="table-responsive">
           <table class="table">
-            <thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead>
-            <tbody id="tbody-usuarios"><tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--gris-medio);">Cargando...</td></tr></tbody>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Perfil</th><th style="text-align:center;">Cuenta activa</th></tr></thead>
+            <tbody id="tbody-usuarios"><tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--gris-medio);">Cargando...</td></tr></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PERFILES Y PERMISOS ===================== -->
+    <section class="panel-admin" id="panel-perfiles">
+      <div class="perfiles-grid">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Perfiles</h2></div>
+          <ul class="lista-perfiles" id="lista-perfiles"><li class="cargando-txt">Cargando...</li></ul>
+          <button class="btn btn-secondary btn-sm btn-block" id="btn-nuevo-perfil" style="margin-top:0.5rem;">+ Nuevo perfil</button>
+        </div>
+
+        <div class="card" id="editor-perfil">
+          <div class="card-header"><h2 class="card-title" id="titulo-editor-perfil">Perfil</h2><span id="tipo-perfil"></span></div>
+          <div id="nota-perfil"></div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label required" for="perfil-nombre">Nombre</label>
+              <input type="text" id="perfil-nombre" class="form-control" maxlength="60" placeholder="Ej.: Ayudante de taller"></div>
+            <div class="form-group" id="grupo-copiar" style="display:none;"><label class="form-label" for="perfil-copiar">Partir de los permisos de</label>
+              <select id="perfil-copiar" class="form-control"></select></div>
+          </div>
+          <div class="form-group"><label class="form-label" for="perfil-descripcion">Descripción</label>
+            <input type="text" id="perfil-descripcion" class="form-control" maxlength="250" placeholder="Qué hace quien tiene este perfil"></div>
+          <label style="display:flex; gap:0.55rem; align-items:flex-start; font-size:0.86rem; cursor:pointer; margin-bottom:1.25rem;">
+            <input type="checkbox" id="perfil-vigente" style="margin-top:0.2rem; accent-color:var(--inacap-rojo);">
+            <span><strong>Vigente</strong> — si lo das de baja, los usuarios con este perfil no podrán ingresar al sistema.</span></label>
+
+          <div class="table-responsive">
+            <table class="tabla-permisos">
+              <thead><tr><th>Aplicación</th><th>Consultar</th><th>Ingresar</th><th>Modificar</th><th>Eliminar</th></tr></thead>
+              <tbody id="tbody-permisos"></tbody>
+            </table>
+          </div>
+          <p class="ayuda-csv" style="margin-bottom:0;">Pasa el cursor sobre una casilla para ver qué permite. Al marcar Ingresar, Modificar o Eliminar se marca también Consultar.
+            Los cambios se aplican la próxima vez que los usuarios carguen una página.</p>
+
+          <div class="acciones-perfil">
+            <button class="btn btn-primary btn-sm" id="btn-guardar-perfil">Guardar cambios</button>
+            <button class="btn btn-outline btn-sm" id="btn-eliminar-perfil" style="display:none;">Eliminar perfil</button>
+            <span class="cargando-txt" id="usuarios-perfil"></span>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ===================== CHECKLISTS ===================== -->
     <section class="panel-admin" id="panel-checklists">
-      <div class="card">
+      <div class="card" id="card-carga-checklists">
         <div class="card-header">
           <h2 class="card-title">Cargar checklists desde CSV</h2>
           <a href="/api/admin/plantilla-checklists/" class="btn btn-outline btn-sm">Descargar plantilla CSV</a>
@@ -153,13 +218,32 @@
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-    // ---- Pestañas ----
-    document.querySelectorAll('.tab-admin').forEach(btn => btn.addEventListener('click', () => {
+    const puede = (app, acc = 'C') => AppUtils.puede(app, acc);
+
+    // ---- Pestañas: solo las que permite el perfil ----
+    function mostrarPestana(btn) {
       document.querySelectorAll('.tab-admin').forEach(b => b.classList.remove('activa'));
       document.querySelectorAll('.panel-admin').forEach(p => p.classList.remove('activo'));
       btn.classList.add('activa');
       document.getElementById(btn.dataset.panel).classList.add('activo');
-    }));
+      history.replaceState(null, '', '#' + btn.dataset.panel.replace('panel-', ''));
+    }
+    document.querySelectorAll('.tab-admin').forEach(btn => {
+      if (!puede(btn.dataset.permiso)) btn.style.display = 'none';
+      btn.addEventListener('click', () => mostrarPestana(btn));
+    });
+    const pestanasVisibles = [...document.querySelectorAll('.tab-admin')].filter(b => b.style.display !== 'none');
+    const pedida = pestanasVisibles.find(b => '#' + b.dataset.panel.replace('panel-', '') === location.hash);
+    if (pestanasVisibles.length) mostrarPestana(pedida || pestanasVisibles[0]);
+    window.addEventListener('hashchange', () => {
+      const b = pestanasVisibles.find(x => '#' + x.dataset.panel.replace('panel-', '') === location.hash);
+      if (b) mostrarPestana(b);
+    });
+
+    // Lo que el perfil no puede hacer no se muestra (el servidor también lo valida)
+    if (!puede('usuarios', 'I')) document.getElementById('card-carga-usuarios').style.display = 'none';
+    if (!puede('checklists', 'I')) document.getElementById('card-carga-checklists').style.display = 'none';
+    if (!puede('clinicas', 'I')) document.getElementById('card-nueva-clinica').style.display = 'none';
 
     // ---- Carga genérica: elegir archivo -> vista previa -> confirmar ----
     function configurarCarga({ tipo, urlImportar, columnas, alTerminar, extraResultado }) {
@@ -272,18 +356,172 @@
     });
 
     async function cargarUsuarios() {
+      if (!puede('usuarios')) return;
       const tbody = document.getElementById('tbody-usuarios');
       try {
         const r = await fetch('/api/admin/usuarios/');
         const json = await r.json();
+        // Para elegir el perfil de cada usuario se necesita la lista de perfiles
+        if (puede('usuarios', 'M') && !perfilesData && puede('perfiles')) await cargarPerfiles();
+        const yo = (AppUtils.getUsuarioEnSesion() || {}).id;
+        const editable = puede('usuarios', 'M') && perfilesData;
         document.getElementById('total-usuarios').textContent = json.usuarios.length + ' usuarios';
-        tbody.innerHTML = json.usuarios.map(u => `
-          <tr><td><span class="kanban-code">${esc(u.nombre_usuario)}</span></td><td>${esc(u.nombre_completo)}</td>
-          <td>${esc(u.correo) || '<em style="color:var(--gris-medio);">—</em>'}</td><td>${esc(u.rol_legible)}</td></tr>`).join('');
+        tbody.innerHTML = json.usuarios.map(u => {
+          const propio = u.id === yo;
+          const perfilCelda = editable && !propio
+            ? `<select class="form-control select-perfil" data-usuario="${u.id}" data-campo="perfil">${perfilesData.perfiles.map(p =>
+                `<option value="${p.id}" ${p.id === u.perfil ? 'selected' : ''}>${esc(p.nombre)}${p.vigente ? '' : ' (de baja)'}</option>`).join('')}</select>`
+            : `${esc(u.rol_legible)}${propio ? ' <small style="color:var(--gris-medio);">(tú)</small>' : ''}`;
+          const activoCelda = `<input type="checkbox" data-usuario="${u.id}" data-campo="activo" ${u.activo ? 'checked' : ''} ${editable && !propio ? '' : 'disabled'}
+              style="width:18px; height:18px; accent-color:var(--inacap-rojo);" title="${u.activo ? 'Cuenta activa' : 'Cuenta desactivada'}">`;
+          return `<tr style="${u.activo ? '' : 'opacity:.6;'}"><td><span class="kanban-code">${esc(u.nombre_usuario)}</span></td><td>${esc(u.nombre_completo)}</td>
+            <td>${esc(u.correo) || '<em style="color:var(--gris-medio);">—</em>'}</td><td>${perfilCelda}</td><td style="text-align:center;">${activoCelda}</td></tr>`;
+        }).join('');
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#B4101F;">No se pudo cargar la lista.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#B4101F;">No se pudo cargar la lista.</td></tr>';
       }
     }
+
+    document.getElementById('tbody-usuarios').addEventListener('change', async e => {
+      const campo = e.target.dataset.campo;
+      if (!campo) return;
+      const valor = campo === 'activo' ? e.target.checked : Number(e.target.value);
+      const res = await enviarAccion(`/api/admin/usuarios/${e.target.dataset.usuario}/`, { [campo]: valor });
+      AppUtils.showToast(res.ok ? res.json.mensaje : (res.json.error || 'No se pudo guardar.'), res.ok ? 'success' : 'danger');
+      if (puede('perfiles')) await cargarPerfiles(perfilSeleccionado);
+      cargarUsuarios();
+    });
+
+    // ---- Perfiles y permisos ----
+    let perfilesData = null;        // { acciones, aplicaciones, perfiles, miPerfil, puede }
+    let perfilSeleccionado = null;  // id del perfil abierto, o 'nuevo'
+
+    async function cargarPerfiles(seleccionar) {
+      if (!puede('perfiles')) return;
+      try {
+        const r = await fetch('/api/admin/perfiles/');
+        if (!r.ok) throw new Error();
+        perfilesData = await r.json();
+      } catch (e) {
+        document.getElementById('lista-perfiles').innerHTML = '<li style="color:#B4101F;">No se pudo cargar la lista.</li>';
+        return;
+      }
+      document.getElementById('btn-nuevo-perfil').style.display = perfilesData.puede.I ? '' : 'none';
+      const existe = perfilesData.perfiles.some(p => p.id === seleccionar);
+      abrirPerfil(seleccionar === 'nuevo' ? 'nuevo' : existe ? seleccionar : perfilesData.perfiles[0].id);
+    }
+
+    function pintarListaPerfiles() {
+      document.getElementById('lista-perfiles').innerHTML = perfilesData.perfiles.map(p => `
+        <li><button class="item-perfil ${p.id === perfilSeleccionado ? 'activo' : ''} ${p.vigente ? '' : 'de-baja'}" data-perfil="${p.id}">
+          <strong>${esc(p.nombre)}</strong>
+          <small>${p.tipo}${p.vigente ? '' : ' • de baja'} • ${p.usuarios} usuario(s)</small>
+        </button></li>`).join('') +
+        (perfilSeleccionado === 'nuevo' ? '<li><button class="item-perfil activo"><strong>Nuevo perfil</strong><small>Sin guardar</small></button></li>' : '');
+    }
+
+    document.getElementById('lista-perfiles').addEventListener('click', e => {
+      const b = e.target.closest('[data-perfil]');
+      if (b) abrirPerfil(Number(b.dataset.perfil));
+    });
+    document.getElementById('btn-nuevo-perfil').addEventListener('click', () => abrirPerfil('nuevo'));
+
+    function abrirPerfil(id) {
+      perfilSeleccionado = id;
+      const nuevo = id === 'nuevo';
+      const p = nuevo ? { nombre: '', descripcion: '', vigente: true, permisos: {}, tipo: 'Personalizado', editable: true, usuarios: 0 }
+                      : perfilesData.perfiles.find(x => x.id === id);
+      const propio = !nuevo && p.id === perfilesData.miPerfil;
+      const editable = nuevo ? perfilesData.puede.I : (p.editable && !propio && perfilesData.puede.M);
+
+      document.getElementById('titulo-editor-perfil').textContent = nuevo ? 'Nuevo perfil' : p.nombre;
+      document.getElementById('tipo-perfil').innerHTML = `<span class="badge ${p.tipo === 'Sistema' ? 'badge-custodia' : 'badge-listo'}">${p.tipo}</span>`;
+      let nota = '';
+      if (!nuevo && !p.editable) nota = 'El <strong>Administrador General</strong> tiene acceso total y no se puede modificar.';
+      else if (propio) nota = 'Este es <strong>tu propio perfil</strong>: no puedes modificarlo (así no te quitas el acceso por error).';
+      else if (!editable) nota = 'Tu perfil solo permite consultar los perfiles.';
+      else if (p.tipo === 'Sistema') nota = 'Perfil del sistema: puedes cambiar sus permisos o darlo de baja, pero no eliminarlo.';
+      document.getElementById('nota-perfil').innerHTML = nota ? `<div class="nota-perfil">${nota}</div>` : '';
+
+      const nombre = document.getElementById('perfil-nombre');
+      const descripcion = document.getElementById('perfil-descripcion');
+      const vigente = document.getElementById('perfil-vigente');
+      nombre.value = p.nombre; descripcion.value = p.descripcion; vigente.checked = p.vigente;
+      [nombre, descripcion, vigente].forEach(c => c.disabled = !editable);
+
+      const copiar = document.getElementById('perfil-copiar');
+      document.getElementById('grupo-copiar').style.display = nuevo ? '' : 'none';
+      copiar.innerHTML = '<option value="">Ninguno (sin permisos)</option>' + perfilesData.perfiles.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+
+      pintarPermisos(p.permisos, editable);
+      document.getElementById('btn-guardar-perfil').style.display = editable ? '' : 'none';
+      document.getElementById('btn-guardar-perfil').textContent = nuevo ? 'Crear perfil' : 'Guardar cambios';
+      document.getElementById('btn-eliminar-perfil').style.display = !nuevo && editable && p.tipo === 'Personalizado' && perfilesData.puede.E ? '' : 'none';
+      document.getElementById('usuarios-perfil').textContent = nuevo ? '' : `${p.usuarios} usuario(s) con este perfil (${p.usuariosActivos} con la cuenta activa).`;
+      pintarListaPerfiles();
+    }
+
+    function pintarPermisos(permisos, editable) {
+      let area = '';
+      document.getElementById('tbody-permisos').innerHTML = perfilesData.aplicaciones.map(app => {
+        const fila = perfilesData.acciones.map(acc => {
+          const ayuda = app.acciones[acc.codigo];
+          if (!ayuda) return '<td class="no-aplica">—</td>';
+          const marcado = (permisos[app.codigo] || []).includes(acc.codigo);
+          return `<td><input type="checkbox" data-app="${app.codigo}" data-acc="${acc.codigo}" ${marcado ? 'checked' : ''} ${editable ? '' : 'disabled'}
+                    title="${esc(acc.nombre + ': ' + ayuda)}" aria-label="${esc(app.nombre + ' — ' + acc.nombre)}"></td>`;
+        }).join('');
+        const cabecera = app.area !== area ? `<tr class="area"><td colspan="5">${esc(app.area)}</td></tr>` : '';
+        area = app.area;
+        return `${cabecera}<tr><td>${esc(app.nombre)}</td>${fila}</tr>`;
+      }).join('');
+    }
+
+    // Ingresar/Modificar/Eliminar implican Consultar; sin Consultar no hay lo demás
+    document.getElementById('tbody-permisos').addEventListener('change', e => {
+      const c = e.target;
+      if (!c.dataset.app) return;
+      const hermanas = [...document.querySelectorAll(`#tbody-permisos input[data-app="${c.dataset.app}"]`)];
+      const consultar = hermanas.find(h => h.dataset.acc === 'C');
+      if (c.dataset.acc !== 'C' && c.checked && consultar) consultar.checked = true;
+      if (c.dataset.acc === 'C' && !c.checked) hermanas.forEach(h => h.checked = false);
+    });
+
+    document.getElementById('perfil-copiar').addEventListener('change', e => {
+      const origen = perfilesData.perfiles.find(x => x.id === Number(e.target.value));
+      pintarPermisos(origen ? origen.permisos : {}, true);
+    });
+
+    function permisosMarcados() {
+      const permisos = {};
+      document.querySelectorAll('#tbody-permisos input:checked').forEach(c => (permisos[c.dataset.app] = permisos[c.dataset.app] || []).push(c.dataset.acc));
+      return permisos;
+    }
+
+    document.getElementById('btn-guardar-perfil').addEventListener('click', async () => {
+      const nuevo = perfilSeleccionado === 'nuevo';
+      const datos = {
+        nombre: document.getElementById('perfil-nombre').value.trim(),
+        descripcion: document.getElementById('perfil-descripcion').value.trim(),
+        vigente: document.getElementById('perfil-vigente').checked,
+        permisos: permisosMarcados()
+      };
+      const actual = nuevo ? null : perfilesData.perfiles.find(x => x.id === perfilSeleccionado);
+      if (actual && actual.vigente && !datos.vigente && actual.usuariosActivos &&
+          !await AppUtils.confirmar(`Los ${actual.usuariosActivos} usuario(s) con el perfil "${actual.nombre}" no podrán ingresar al sistema mientras esté de baja. ¿Continuar?`, { titulo: 'Dar de baja el perfil', textoOk: 'Dar de baja' })) return;
+      const res = await enviarAccion(nuevo ? '/api/admin/perfiles/' : `/api/admin/perfiles/${perfilSeleccionado}/`, datos);
+      AppUtils.showToast(res.ok ? res.json.mensaje : (res.json.error || 'No se pudo guardar.'), res.ok ? 'success' : 'danger');
+      if (res.ok) { await cargarPerfiles(res.json.perfil.id); cargarUsuarios(); }
+    });
+
+    document.getElementById('btn-eliminar-perfil').addEventListener('click', async () => {
+      const p = perfilesData.perfiles.find(x => x.id === perfilSeleccionado);
+      if (!p || !await AppUtils.confirmar(`Se eliminará el perfil "${p.nombre}". Esta acción no se puede deshacer.`, { titulo: 'Eliminar perfil', textoOk: 'Eliminar' })) return;
+      const r = await fetch(`/api/admin/perfiles/${p.id}/`, { method: 'DELETE', headers: ClinicaAPI.cabeceras() });
+      const json = await r.json().catch(() => ({}));
+      AppUtils.showToast(r.ok ? json.mensaje : (json.error || 'No se pudo eliminar.'), r.ok ? 'success' : 'danger');
+      if (r.ok) { await cargarPerfiles(); cargarUsuarios(); }
+    });
 
     // ---- Checklists ----
     configurarCarga({
@@ -331,8 +569,8 @@
           <td><span class="badge ${c.estado === 'Activa' ? 'badge-listo' : 'badge-custodia'}">${c.estado === 'Activa' ? 'Activa (abierta)' : 'Cerrada (solo lectura)'}</span></td>
           <td>${c.equipos}</td><td>${c.entregados}</td><td>${c.enProceso}</td><td>${c.encuestasRespondidas} / ${c.encuestasEnviadas}</td>
           <td style="text-align:right; white-space:nowrap;">
-            <button class="btn btn-outline btn-sm" data-accion="exportar" data-id="${c.id}">Exportar Excel</button>
-            ${c.estado === 'Activa'
+            ${puede('exportacion') ? `<button class="btn btn-outline btn-sm" data-accion="exportar" data-id="${c.id}">Exportar Excel</button>` : ''}
+            ${!puede('clinicas', 'M') ? '' : c.estado === 'Activa'
               ? `<button class="btn btn-secondary btn-sm" data-accion="cerrar" data-id="${c.id}">Cerrar edición</button>`
               : `<button class="btn btn-outline btn-sm" data-accion="reabrir" data-id="${c.id}" ${hayAbierta ? 'disabled title="Primero cierra la edición abierta"' : ''}>Reabrir</button>`}
           </td>
@@ -363,7 +601,7 @@
         <div class="modal-header"><h3 class="modal-title">Exportar ${esc(clinica.nombre)}</h3></div>
         <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5; margin-bottom:0.85rem;">
           Se descargará un Excel con el resumen del año y el detalle de equipos, checklists, bitácora y encuestas.</p>
-        <label style="display:flex; gap:0.55rem; font-size:0.85rem; cursor:pointer; line-height:1.45;">
+        <label style="display:${puede('datos_personales') ? 'flex' : 'none'}; gap:0.55rem; font-size:0.85rem; cursor:pointer; line-height:1.45;">
           <input type="checkbox" id="exp-personales" style="margin-top:0.25rem; accent-color:var(--inacap-rojo);">
           <span><strong>Incluir datos personales</strong> (RUT, nombre, teléfono y correo de los clientes y terceros, y comentarios de las encuestas).
           Déjalo sin marcar para un archivo anonimizado.</span></label>
@@ -423,9 +661,10 @@
       }
     });
 
-    cargarClinicas();
+    if (puede('clinicas')) cargarClinicas();
+    if (puede('perfiles')) cargarPerfiles();
     cargarUsuarios();
-    cargarPlantillas();
+    if (puede('checklists')) cargarPlantillas();
   </script>
 </body>
 </html>

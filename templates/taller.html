@@ -299,8 +299,10 @@
     async function iniciar() {
       const res = await ClinicaAPI.getUsuarioActual();
       usuarioActual = res.autenticado ? res.usuario : AppUtils.getUsuarioEnSesion();
-      esTecnico = !!usuarioActual && usuarioActual.rol === 'tecnico';
-      esAdmin = !!usuarioActual && usuarioActual.rol === 'admin';
+      // "Modo técnico": el perfil solo ve los equipos que tiene asignados
+      esTecnico = !!usuarioActual && !AppUtils.puede('equipos_todos', 'C', usuarioActual);
+      // Reasignar el técnico de un equipo en taller: perfil que modifica equipos de todos
+      esAdmin = !!usuarioActual && AppUtils.puede('equipos_todos', 'M', usuarioActual);
       construirListaSintomas();
       configurarVistaPorRol();
       await renderKanban();

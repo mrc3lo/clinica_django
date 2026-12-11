@@ -1,82 +1,73 @@
 """
-Módulo de Autenticación - Decoradores Locales de Control de Acceso por Roles (RBAC)
-Funciona de forma directa y transparente con la sesión de Django (request.session)
-y nuestra tabla propia 'Usuario', sin depender del sistema auth de Django.
+Módulo de Autenticación - Control de acceso por PERFILES y PERMISOS.
+
+Cada usuario tiene un perfil (ver autenticacion/permisos.py) con permisos por aplicación:
+Consultar (C), Ingresar (I), Modificar (M) y Eliminar (E). Las vistas declaran qué necesitan
+con requisitos del tipo 'aplicacion:accion'; basta con cumplir uno de ellos.
+Funciona con la sesión de Django (request.session) y nuestra tabla propia 'Usuario'.
 """
 
 from functools import wraps
-from django.shortcuts import render, redirect
+from django.shortcuts import redirect
 from django.http import JsonResponse
-from django.urls import reverse
 from .models import Usuario
-
-# Página de inicio de cada rol (a donde se devuelve a quien entra a una sección que no le corresponde)
-INICIO_POR_ROL = {
-    'admin': 'portal_dashboard',
-    'docente': 'portal_dashboard',
-    'recepcion': 'portal_recepcion',
-    'tecnico': 'portal_taller',
-}
+from .permisos import PAGINAS
 
 
 def obtener_usuario_actual(request):
     """
-    Obtiene la instancia del Usuario logueado a partir de su ID en la sesión.
-    Si no hay sesión activa, retorna None.
+    Obtiene el Usuario logueado a partir de su ID en la sesión.
+    Si no hay sesión, la cuenta está inactiva o su perfil fue dado de baja, retorna None.
     """
     usuario_id = request.session.get('usuario_id')
     if not usuario_id:
         return None
-    try:
-        return Usuario.objects.get(id=usuario_id, activo=True)
-    except Usuario.DoesNotExist:
+    usuario = Usuario.objects.select_related('perfil').filter(id=usuario_id, activo=True).first()
+    if usuario is None or (usuario.perfil_id and not usuario.perfil.vigente):
         return None
+    return usuario
 
 
 def obtener_rol_usuario(request):
-    """
-    Retorna el rol guardado en la sesión ('admin', 'docente', 'recepcion', 'tecnico').
-    Si no hay sesión, retorna None.
-    """
+    """Retorna el rol base guardado en la sesión (se mantiene por compatibilidad)."""
     return request.session.get('usuario_rol')
 
 
-def roles_permitidos(lista_roles):
+def pagina_de_inicio(usuario):
+    """La primera sección a la que el perfil del usuario tiene acceso (None si no tiene ninguna)."""
+    for requisitos, ruta in PAGINAS:
+        if usuario.cumple(*requisitos):
+            return ruta
+    return None
+
+
+def permiso_pagina(*requisitos):
     """
-    Decorador para proteger las vistas HTML del portal.
-    1. Si el usuario no ha iniciado sesión, lo redirige al formulario de Login.
-    2. Si es 'admin', tiene acceso irrestricto a todo el sistema.
-    3. Si su rol coincide con 'lista_roles', permite el acceso.
-    4. De lo contrario, lo devuelve automáticamente a su área de trabajo.
+    Protege una página HTML del portal.
+    Sin sesión: va al login. Sin permiso: vuelve a su página de inicio con un aviso breve.
     """
     def decorador(vista_func):
         @wraps(vista_func)
         def envoltorio(request, *args, **kwargs):
-            # 1. Comprobamos si hay sesión activa en la base de datos local
             usuario = obtener_usuario_actual(request)
             if not usuario:
                 return redirect('portal_login')
-
-            # 2. El Administrador siempre tiene pase universal
-            if usuario.rol == 'admin':
+            if not requisitos or usuario.cumple(*requisitos):
                 return vista_func(request, *args, **kwargs)
-
-            # 3. Validamos si su rol está autorizado
-            if usuario.rol in lista_roles:
-                return vista_func(request, *args, **kwargs)
-
-            # 4. Si no está autorizado, lo devolvemos a su área de trabajo (la página muestra un aviso breve)
-            destino = reverse(INICIO_POR_ROL.get(usuario.rol, 'portal_login'))
+            destino = pagina_de_inicio(usuario)
+            if not destino:
+                request.session.flush()
+                return redirect('portal_login')
             return redirect(f'{destino}?aviso=sin-acceso')
-
         return envoltorio
     return decorador
 
 
-def api_roles_permitidos(lista_roles):
+def api_permiso(*requisitos):
     """
-    Decorador para proteger los endpoints de la API REST JSON.
-    Retorna código HTTP 401 si no está autenticado, o 403 si su rol no tiene permiso.
+    Protege un endpoint de la API REST JSON.
+    401 si no hay sesión; 403 si su perfil no cumple ninguno de los requisitos.
+    Sin requisitos, basta con haber iniciado sesión.
     """
     def decorador(vista_func):
         @wraps(vista_func)
@@ -84,13 +75,23 @@ def api_roles_permitidos(lista_roles):
             usuario = obtener_usuario_actual(request)
             if not usuario:
                 return JsonResponse({'error': 'No autenticado. Por favor inicie sesión.'}, status=401)
-
-            if usuario.rol == 'admin' or usuario.rol in lista_roles:
+            if not requisitos or usuario.cumple(*requisitos):
                 return vista_func(request, *args, **kwargs)
-
             return JsonResponse({
-                'error': f'Acceso denegado: tu rol ({usuario.rol}) no está autorizado para esta operación.'
+                'error': f'Acceso denegado: tu perfil ({usuario.nombre_perfil}) no tiene permiso para esta operación.'
             }, status=403)
-
         return envoltorio
     return decorador
+
+
+def api_solo_administrador(vista_func):
+    """Protege un endpoint que solo puede usar el perfil Administrador General."""
+    @wraps(vista_func)
+    def envoltorio(request, *args, **kwargs):
+        usuario = obtener_usuario_actual(request)
+        if not usuario:
+            return JsonResponse({'error': 'No autenticado. Por favor inicie sesión.'}, status=401)
+        if usuario.es_administrador:
+            return vista_func(request, *args, **kwargs)
+        return JsonResponse({'error': 'Acceso denegado: solo el Administrador General puede hacer esto.'}, status=403)
+    return envoltorio

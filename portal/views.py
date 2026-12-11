@@ -8,23 +8,17 @@ Los demás roles son dirigidos directamente a su lugar de trabajo:
 
 from django.conf import settings
 from django.shortcuts import render, redirect
-from autenticacion.decoradores import (
-    roles_permitidos, 
-    obtener_usuario_actual, 
-    obtener_rol_usuario
-)
+from autenticacion.decoradores import permiso_pagina, obtener_usuario_actual, pagina_de_inicio
+from autenticacion.permisos import PERMISOS_ADMINISTRACION
 
 def vista_login(request):
     """Muestra el formulario de inicio de sesión"""
     usuario = obtener_usuario_actual(request)
     if usuario:
-        # Redirigimos al usuario según su rol de trabajo
-        if usuario.rol == 'tecnico':
-            return redirect('portal_taller')
-        elif usuario.rol == 'recepcion':
-            return redirect('portal_recepcion')
-        elif usuario.rol in ['docente', 'admin']:
-            return redirect('portal_dashboard')
+        # Se lleva al usuario a la primera sección que permite su perfil
+        destino = pagina_de_inicio(usuario)
+        if destino:
+            return redirect(destino)
 
     # Los accesos de demostración solo se muestran en modo desarrollo (nunca en producción)
     return render(request, 'login.html', {'mostrar_demo': settings.DEBUG})
@@ -40,11 +34,12 @@ def vista_preinscripcion(request):
     usuario = obtener_usuario_actual(request)
     modo_express = False
     if usuario:
-        if usuario.rol == 'tecnico':
-            return redirect('portal_taller')
-        elif usuario.rol == 'docente':
-            return redirect('portal_dashboard')
-        modo_express = usuario.rol in ['recepcion', 'admin']
+        # El personal con permiso de "Registro express" la usa para registrar en nombre del cliente;
+        # el resto del personal vuelve a su sección de trabajo
+        modo_express = usuario.puede('preinscripcion', 'I')
+        destino = pagina_de_inicio(usuario)
+        if not modo_express and destino:
+            return redirect(destino)
 
     return render(request, 'preinscripcion.html', {
         'modulo_activo': 'preinscripcion',
@@ -63,13 +58,13 @@ def vista_dashboard(request):
     if not usuario:
         return redirect('portal_login')
 
-    # Redirecciones automáticas para perfiles operativos a su área de trabajo
-    if usuario.rol == 'tecnico':
-        return redirect('portal_taller')
-    elif usuario.rol == 'recepcion':
-        return redirect('portal_recepcion')
-    elif usuario.rol not in ['docente', 'admin']:
-        return redirect('portal_login')
+    # Sin permiso para el Panel: se le lleva a su sección de trabajo
+    if not usuario.puede('panel', 'C'):
+        destino = pagina_de_inicio(usuario)
+        if not destino:
+            request.session.flush()
+            return redirect('portal_login')
+        return redirect(destino)
 
     return render(request, 'index.html', {
         'modulo_activo': 'dashboard',
@@ -78,7 +73,7 @@ def vista_dashboard(request):
     })
 
 
-@roles_permitidos(['recepcion', 'admin'])
+@permiso_pagina('recepcion:C')
 def vista_recepcion(request):
     """
     Módulo 2: Recepción del equipo y asignación del técnico.
@@ -87,7 +82,7 @@ def vista_recepcion(request):
     return render(request, 'recepcion.html', {'modulo_activo': 'recepcion'})
 
 
-@roles_permitidos(['tecnico', 'admin'])
+@permiso_pagina('taller:C')
 def vista_taller(request):
     """
     Módulo 3-5: Taller Técnico (Tablero Kanban y Checklists).
@@ -96,7 +91,7 @@ def vista_taller(request):
     return render(request, 'taller.html', {'modulo_activo': 'taller'})
 
 
-@roles_permitidos(['tecnico', 'admin'])
+@permiso_pagina('entrega:C')
 def vista_entrega(request):
     """
     Módulo 7-9: Retiro, prueba con el cliente y cierre de la ficha (la encuesta se envía al correo del cliente).
@@ -112,7 +107,7 @@ def vista_encuesta(request, token):
     return render(request, 'encuesta.html', {'token': token})
 
 
-@roles_permitidos(['docente', 'admin'])
+@permiso_pagina('estudiantes:C')
 def vista_estudiantes(request):
     """
     Supervisión docente: equipos atendidos por cada estudiante técnico y su bitácora.
@@ -121,7 +116,7 @@ def vista_estudiantes(request):
     return render(request, 'estudiantes.html', {'modulo_activo': 'estudiantes'})
 
 
-@roles_permitidos(['admin'])
+@permiso_pagina(*PERMISOS_ADMINISTRACION)
 def vista_administracion(request):
     """
     Administración: carga masiva de usuarios (docentes y técnicos) y de checklists por CSV.
@@ -130,7 +125,7 @@ def vista_administracion(request):
     return render(request, 'administracion.html', {'modulo_activo': 'administracion'})
 
 
-@roles_permitidos(['docente', 'admin'])
+@permiso_pagina('metricas:C')
 def vista_metricas(request):
     """
     Módulo de Estadísticas y Reportes Docentes.

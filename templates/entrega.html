@@ -173,7 +173,7 @@
       const res = await ClinicaAPI.getUsuarioActual();
       const usuario = res.autenticado ? res.usuario : AppUtils.getUsuarioEnSesion();
       // El botón de custodia mueve equipos de todos: solo lo ve el administrador
-      document.getElementById('btn-custodia').style.display = usuario && usuario.rol === 'admin' ? '' : 'none';
+      document.getElementById('btn-custodia').style.display = usuario && AppUtils.puede('equipos_todos', 'M', usuario) ? '' : 'none';
       await cargarTablasEntrega();
 
       // Si se llegó con ?orden=ID, se abre directo la entrega de ese equipo (solo si está listo para entregar)

@@ -93,7 +93,7 @@
         
         // Guardamos el usuario activo en sesión para que la barra de navegación se adapte a su rol
         AppUtils.guardarUsuarioEnSesion(respuesta.usuario);
-        AppUtils.showToast(`¡Bienvenido/a ${respuesta.usuario.nombre_completo}! Ingresando como ${respuesta.usuario.rol}...`, 'success');
+        AppUtils.showToast(`¡Bienvenido/a ${respuesta.usuario.nombre_completo}! Ingresando como ${respuesta.usuario.rol_legible}...`, 'success');
         
         // Redirigimos al módulo específico que le corresponde
         setTimeout(() => {

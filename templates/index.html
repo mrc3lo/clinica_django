@@ -189,28 +189,22 @@
 
     function aplicarPermisosVisualesEnDashboard(usuario) {
       if (!usuario) return;
-      const rol = usuario.rol;
-
       document.getElementById('perfil-nombre').textContent = usuario.nombre_completo || usuario.nombre_usuario;
-      document.getElementById('perfil-rol-badge').textContent = rol;
-
-      const descripcionesAlcance = {
-        'admin': 'Acceso Total: Puedes operar y supervisar todos los módulos del sistema.',
-        'docente': 'Acceso Docente: supervisión de estudiantes y Métricas.',
-        'recepcion': 'Acceso Recepción: recibe el equipo y asigna el técnico que lo atenderá.',
-        'tecnico': 'Acceso Técnico: Mesa de Taller, checklists, bitácora y cierre de sus fichas (Pasos 3 a 9).'
-      };
-      document.getElementById('perfil-alcance').textContent = descripcionesAlcance[rol] || '';
+      document.getElementById('perfil-rol-badge').textContent = usuario.rol_legible || usuario.rol;
+      document.getElementById('perfil-alcance').textContent = (usuario.perfil && usuario.perfil.descripcion) || '';
 
       // Solo el administrador puede restaurar los datos de demostración
-      document.getElementById('btn-restaurar').style.display = rol === 'admin' ? '' : 'none';
+      document.getElementById('btn-restaurar').style.display = usuario.es_admin ? '' : 'none';
 
-      // El docente solo ve lo que le corresponde (Calidad y Métricas): el resto se oculta, no se bloquea
-      if (rol === 'docente') {
-        ['mod-pre', 'mod-rec', 'mod-tal', 'mod-ent'].forEach(id => {
-          const modulo = document.getElementById(id);
-          if (modulo) modulo.style.display = 'none';
-        });
+      // Cada módulo se muestra solo si el perfil lo puede usar: el resto se oculta, no se bloquea
+      const modulos = { 'mod-pre': AppUtils.puede('preinscripcion', 'I'), 'mod-rec': AppUtils.puede('recepcion'),
+                        'mod-tal': AppUtils.puede('taller'), 'mod-ent': AppUtils.puede('entrega'),
+                        'mod-est': AppUtils.puede('estudiantes'), 'mod-met': AppUtils.puede('metricas') };
+      Object.entries(modulos).forEach(([id, visible]) => {
+        const modulo = document.getElementById(id);
+        if (modulo && !visible) modulo.style.display = 'none';
+      });
+      if (!usuario.es_admin) {
         document.getElementById('titulo-modulos').textContent = 'Tus módulos';
         document.getElementById('subtitulo-modulos').textContent = '';
       }
@@ -253,12 +247,9 @@
           return;
         }
 
-        const usuario = AppUtils.getUsuarioEnSesion();
-        const rol = usuario ? usuario.rol : 'publico';
-
         ordenes.forEach(o => {
           const tr = document.createElement('tr');
-          const urlGestionar = getRedirectUrlPorRol(o.estado, rol, o.idOrden);
+          const urlGestionar = getRedirectUrlPorPermisos(o.estado, o.idOrden);
 
           tr.innerHTML = `
             <td><span class="kanban-code">${o.etiquetaTaller || ('#' + o.idOrden)}</span></td>
@@ -279,21 +270,16 @@
     }
 
     // Devuelve la pantalla donde se trabaja el equipo según su estado; "?orden=ID" abre directo ese equipo
-    function getRedirectUrlPorRol(estado, rol, idOrden) {
+    // Según los permisos del perfil: la pantalla donde se trabaja ese estado o, si no, la ficha en solo lectura
+    function getRedirectUrlPorPermisos(estado, idOrden) {
       const abrir = ruta => `${ruta}?orden=${idOrden}`;
-      if (rol === 'admin') {
-        if (estado === 'Preinscrito') return abrir('/recepcion/');
-        if (['Recepcionado', 'En Taller', 'Pausado'].includes(estado)) return abrir('/taller/');
-        if (estado === 'Listo para Entrega') return abrir('/entrega/');
-        return abrir('/estudiantes/');   // entregados o en custodia: ficha en solo lectura
-      } else if (rol === 'docente') {
-        // El docente supervisa: puede abrir la ficha en solo lectura de los equipos que ya tienen estudiante asignado
-        return estado === 'Preinscrito' ? null : abrir('/estudiantes/');
-      } else if (rol === 'recepcion') {
-        if (estado === 'Listo para Entrega' || estado === 'Entregado Conforme') return abrir('/entrega/');
-        return abrir('/recepcion/');
-      }
-      return abrir('/taller/');
+      const p = (app, acc) => AppUtils.puede(app, acc);
+      if (estado === 'Preinscrito') return p('recepcion') ? abrir('/recepcion/') : null;
+      if (['Recepcionado', 'En Taller', 'Pausado'].includes(estado) && p('taller')) return abrir('/taller/');
+      if (estado === 'Listo para Entrega' && p('entrega')) return abrir('/entrega/');
+      if (p('estudiantes')) return abrir('/estudiantes/');
+      if (p('recepcion')) return abrir('/recepcion/');
+      return null;
     }
 
     async function restaurarDatosSemilla() {

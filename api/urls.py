@@ -43,6 +43,9 @@ urlpatterns = [
     path('admin/plantilla-checklists/', views_admin.api_plantilla_checklists, name='api_plantilla_checklists'),
     path('admin/usuarios/', views_admin.api_listar_usuarios, name='api_admin_usuarios'),
     path('admin/usuarios/importar/', views_admin.api_importar_usuarios, name='api_importar_usuarios'),
+    path('admin/usuarios/<int:usuario_id>/', views_admin.api_actualizar_usuario, name='api_actualizar_usuario'),
+    path('admin/perfiles/', views_admin.api_perfiles, name='api_perfiles'),
+    path('admin/perfiles/<int:perfil_id>/', views_admin.api_perfil, name='api_perfil'),
     path('admin/checklists/', views_admin.api_listar_plantillas, name='api_admin_checklists'),
     path('admin/checklists/importar/', views_admin.api_importar_checklists, name='api_importar_checklists'),
 

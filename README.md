@@ -125,7 +125,7 @@ Ran 57 tests - OK
 
 ---
 
-## 🗂️ 6. Administración y Carga Masiva por CSV (solo `admin`)
+## 🗂️ 6. Administración y Carga Masiva por CSV
 
 Ruta: `/administracion/` (menú **Administración**).
 
@@ -183,3 +183,16 @@ La Clínica es una actividad anual, así que los datos se separan por **edición
 - **Exportación a Excel (`.xlsx`):** hojas Resumen, Equipos, Checklists, Bitácora y Encuestas. Por defecto sale **anonimizado** (sin RUT, nombres, teléfonos, correos ni comentarios de encuestas); se pueden incluir los datos personales marcando una casilla, y queda registrado en la bitácora de seguridad. Requiere la librería `openpyxl` (`pip install -r requirements.txt`).
 - Los datos que ya existían quedan repartidos automáticamente en una edición por año de ingreso.
 
+
+---
+
+## 🔐 11. Perfiles y permisos (Administración → Perfiles y permisos)
+
+- El acceso ya no depende de roles fijos: cada usuario tiene un **perfil**, y cada perfil tiene permisos por aplicación con las acciones **Consultar / Ingresar / Modificar / Eliminar** (solo las que tienen sentido en cada una).
+- Vienen creados los perfiles del sistema **Administrador General, Docente Supervisor, Recepción y Atención y Estudiante Técnico de Taller**, con los mismos permisos que tenían los roles. El Administrador General tiene acceso total y no se puede editar; los demás se pueden editar o dar de baja, pero no eliminar.
+- Se pueden crear **perfiles personalizados** (por ejemplo, "Ayudante de taller"), partiendo de los permisos de otro perfil.
+- **Dar de baja** un perfil deja a sus usuarios sin acceso (también las sesiones abiertas). Un perfil personalizado solo se elimina si no tiene usuarios.
+- En **Usuarios** se cambia el perfil de cada persona y se activa o desactiva su cuenta.
+- Protecciones: nadie modifica su propio perfil ni su propia cuenta, y solo el Administrador General asigna o quita el perfil de Administrador.
+- El menú, la página de inicio y cada endpoint de la API se calculan con los permisos (`autenticacion/permisos.py`). Permisos destacados: **"Equipos de todos los técnicos"** (sin él, la persona solo ve los equipos que tiene asignados) y **"Datos personales"** (sin él, el RUT se ve enmascarado y no se puede exportar con datos personales).
+- La carga de usuarios por CSV sigue usando `rol` (`docente` o `tecnico`): reciben ese perfil del sistema.

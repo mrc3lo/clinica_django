@@ -392,39 +392,38 @@ window.AppUtils = {
     } catch (e) {}
   },
 
+  // Permisos del perfil del usuario: puede('taller', 'M') -> true/false (C=Consultar, I=Ingresar, M=Modificar, E=Eliminar)
+  puede(aplicacion, accion = 'C', usuario = null) {
+    const u = usuario || this.getUsuarioEnSesion();
+    if (!u) return false;
+    if (u.es_admin) return true;
+    return !!(u.permisos && (u.permisos[aplicacion] || []).includes(accion));
+  },
+
   // Menú lateral fijo: queda a la izquierda de la ventana y no se mueve al bajar por la página
   renderHeader(claveActiva) {
+    this._claveActiva = claveActiva;
     const usuario = this.getUsuarioEnSesion();
-    const rol = usuario ? usuario.rol : 'publico';
     const nombre = usuario ? (usuario.nombre_completo || usuario.nombre_usuario) : '';
-    const rolLegible = usuario ? (usuario.rol_legible || rol) : '';
+    const rolLegible = usuario ? (usuario.rol_legible || usuario.rol) : '';
     const enlace = (clave, href, texto) =>
       `<li class="nav-item"><a href="${href}" class="${claveActiva === clave ? 'active' : ''}">${texto}</a></li>`;
 
+    // El menú se arma con los permisos del perfil: cada sección aparece solo si el perfil la puede consultar
     let enlacesNav = '';
-    if (rol === 'admin') {
+    if (usuario) {
+      const p = (app, acc = 'C') => this.puede(app, acc, usuario);
+      const soloSuyos = !p('equipos_todos');
       enlacesNav = [
-        enlace('dashboard', '/', 'Panel'),
-        enlace('pre', '/preinscripcion/', '1. Pre-inscripción'),
-        enlace('rec', '/recepcion/', '2. Recepción'),
-        enlace('tal', '/taller/', '3-5. Taller'),
-        enlace('ent', '/entrega/', '6-9. Retiro y Cierre'),
-        enlace('est', '/estudiantes/', 'Estudiantes'),
-        enlace('met', '/metricas/', 'Métricas'),
-        enlace('adm', '/administracion/', 'Administración')
-      ].join('');
-    } else if (rol === 'tecnico') {
-      // El técnico trabaja sus equipos en taller y los entrega/cierra en Retiro y Cierre
-      enlacesNav = enlace('tal', '/taller/', 'Mi Mesa de Taller') + enlace('ent', '/entrega/', 'Retiro y Cierre');
-    } else if (rol === 'recepcion') {
-      // Recepción recibe el equipo y le asigna un técnico
-      enlacesNav = enlace('rec', '/recepcion/', 'Recepción');
-    } else if (rol === 'docente') {
-      enlacesNav = [
-        enlace('dashboard', '/', 'Panel'),
-        enlace('est', '/estudiantes/', 'Estudiantes'),
-        enlace('met', '/metricas/', 'Métricas')
-      ].join('');
+        p('panel') && enlace('dashboard', '/', 'Panel'),
+        p('preinscripcion', 'I') && enlace('pre', '/preinscripcion/', soloSuyos ? 'Pre-inscripción' : '1. Pre-inscripción'),
+        p('recepcion') && enlace('rec', '/recepcion/', soloSuyos ? 'Recepción' : '2. Recepción'),
+        p('taller') && enlace('tal', '/taller/', soloSuyos ? 'Mi Mesa de Taller' : '3-5. Taller'),
+        p('entrega') && enlace('ent', '/entrega/', soloSuyos ? 'Retiro y Cierre' : '6-9. Retiro y Cierre'),
+        p('estudiantes') && enlace('est', '/estudiantes/', 'Estudiantes'),
+        p('metricas') && enlace('met', '/metricas/', 'Métricas'),
+        (p('clinicas') || p('usuarios') || p('perfiles') || p('checklists')) && enlace('adm', '/administracion/', 'Administración')
+      ].filter(Boolean).join('');
     } else {
       enlacesNav = enlace('pre', '/preinscripcion/', 'Pre-inscripción QR') + enlace('login', '/login/', 'Ingresar al Sistema');
     }
@@ -528,7 +527,13 @@ window.AppUtils = {
   try {
     const res = await ClinicaAPI.getUsuarioActual();
     if (res.autenticado && res.usuario) {
+      // Si el administrador cambió los permisos del perfil, el menú se vuelve a dibujar con los nuevos
+      const antes = JSON.stringify((AppUtils.getUsuarioEnSesion() || {}).permisos || null);
       AppUtils.guardarUsuarioEnSesion(res.usuario);
+      const lugar = document.getElementById('nav-placeholder');
+      if (lugar && AppUtils._claveActiva !== undefined && antes !== JSON.stringify(res.usuario.permisos || null)) {
+        lugar.innerHTML = AppUtils.renderHeader(AppUtils._claveActiva);
+      }
     } else {
       sessionStorage.removeItem('clinica_usuario_activo');
     }
