@@ -169,3 +169,17 @@ El docente solo ve **Panel**, **Estudiantes** y **Métricas**. No firma visto bu
 - **Login:** bloqueo temporal tras 5 intentos fallidos, sesión regenerada al entrar, cookies HttpOnly y SameSite, contraseñas solo con hash.
 - **Bitácora de seguridad:** logger `clinica` (logins fallidos, bloqueos, cambios de estado, V°B°, entregas).
 - Pruebas: `gestion/tests_seguridad.py`. Revisión de despliegue: `CLINICA_DEBUG=0 CLINICA_SECRET_KEY=... python manage.py check --deploy`.
+
+## 📅 10. Ediciones anuales de la Clínica del PC
+
+La Clínica es una actividad anual, así que los datos se separan por **edición** (un año = una "Clínica del PC 2026", "Clínica del PC 2027"...).
+
+- Cada edición guarda sus **equipos, checklists, bitácoras y encuestas**. Los clientes y los usuarios se conservan entre años.
+- Solo hay **una edición abierta (activa)** a la vez: recibe los equipos nuevos y su numeración (`CLI-PC-<año>-0001`). Las ediciones **cerradas** son de **solo lectura**.
+- Todo el personal tiene un **selector de año** en el menú lateral para consultar ediciones anteriores. Las métricas, el taller, Estudiantes, etc. muestran el año elegido.
+- Los **checklists son de cada año** (varían un poco): se cargan por CSV en la edición activa, y al crear un año nuevo se pueden copiar los del anterior.
+- La **encuesta de satisfacción es una por cliente y por año**.
+- **Administración → Clínicas por año** (solo `admin`): crear la edición del nuevo año, cerrarla (si quedan equipos en proceso se pueden pasar a "En Custodia"), reabrirla y **exportar a Excel**.
+- **Exportación a Excel (`.xlsx`):** hojas Resumen, Equipos, Checklists, Bitácora y Encuestas. Por defecto sale **anonimizado** (sin RUT, nombres, teléfonos, correos ni comentarios de encuestas); se pueden incluir los datos personales marcando una casilla, y queda registrado en la bitácora de seguridad. Requiere la librería `openpyxl` (`pip install -r requirements.txt`).
+- Los datos que ya existían quedan repartidos automáticamente en una edición por año de ingreso.
+

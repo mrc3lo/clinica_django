@@ -443,6 +443,8 @@ window.AppUtils = {
 
     // La página reserva el espacio del menú a la izquierda
     document.body.classList.add('con-sidebar');
+    // El selector de año se llena apenas la página inserte el menú
+    if (usuario) setTimeout(() => this.cargarSelectorClinica(), 0);
 
     return `
     <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false" onclick="AppUtils.alternarMenu()">&#9776;</button>
@@ -455,6 +457,7 @@ window.AppUtils = {
           <span class="brand-subtitle">San Pedro de la Paz • TI3043</span>
         </div>
       </a>
+      ${usuario ? '<div class="sidebar-clinica" id="sidebar-clinica"></div>' : ''}
       <nav>
         <ul class="nav-links">
           ${enlacesNav}
@@ -463,6 +466,39 @@ window.AppUtils = {
       ${bloqueUsuario}
     </aside>
     `;
+  },
+
+  // Selector del año (edición de la Clínica del PC) que el usuario está viendo
+  async cargarSelectorClinica() {
+    const caja = document.getElementById('sidebar-clinica');
+    if (!caja) return;
+    document.querySelectorAll('.aviso-clinica').forEach(a => a.remove());   // evita avisos repetidos al refrescar
+    try {
+      const r = await fetch('/api/clinicas/');
+      if (!r.ok) return;
+      const { clinicas } = await r.json();
+      if (!clinicas.length) return;
+      const vista = clinicas.find(c => c.seleccionada) || clinicas[0];
+      caja.innerHTML = `<label for="selector-clinica">Edición que estás viendo</label>
+        <select id="selector-clinica" class="form-control">${clinicas.map(c =>
+          `<option value="${c.id}" ${c.seleccionada ? 'selected' : ''}>${this.escapar(c.nombre)} — ${c.estado === 'Activa' ? 'activa' : 'cerrada'}</option>`).join('')}</select>`;
+      document.getElementById('selector-clinica').addEventListener('change', async e => {
+        await fetch('/api/clinicas/seleccionar/', { method: 'POST', headers: ClinicaAPI.cabeceras(), body: JSON.stringify({ id: Number(e.target.value) }) });
+        window.location.reload();
+      });
+
+      // Avisos arriba de la página: edición cerrada (solo lectura) o sin edición abierta
+      const principal = document.querySelector('.main-content');
+      const avisos = [];
+      if (vista.estado === 'Cerrada') avisos.push(`Estás viendo la <strong>${this.escapar(vista.nombre)}</strong>, que está cerrada: solo puedes consultarla.`);
+      if (!clinicas.some(c => c.estado === 'Activa')) avisos.push('No hay una Clínica del PC abierta: no se pueden registrar equipos nuevos hasta que el administrador abra la edición del año.');
+      if (principal && avisos.length) {
+        const aviso = document.createElement('div');
+        aviso.className = 'aviso-clinica';
+        aviso.innerHTML = avisos.join('<br>');
+        principal.prepend(aviso);
+      }
+    } catch (e) { /* sin selector: la página sigue funcionando */ }
   },
 
   // En pantallas angostas el menú se abre y cierra con el botón de arriba a la izquierda

@@ -387,3 +387,9 @@ body.con-sidebar { padding-left: var(--ancho-sidebar); }
   }
   .sidebar-fondo.visible { display: block; position: fixed; inset: 0; background: rgba(18, 18, 20, 0.5); z-index: 190; }
 }
+
+/* Selector de la edición anual (año) en el menú lateral */
+.sidebar-clinica { margin: -0.25rem 0 0.9rem; padding: 0 0.35rem; }
+.sidebar-clinica label { display: block; font-size: 0.7rem; font-weight: 800; color: var(--gris-medio); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.3rem; }
+.sidebar-clinica select { font-size: 0.82rem; padding: 0.45rem 0.55rem; font-weight: 700; }
+.aviso-clinica { background: #FFF8E1; border: 1px solid #F5D98A; color: #7A5B00; border-radius: 8px; padding: 0.6rem 0.9rem; font-size: 0.84rem; font-weight: 600; margin-bottom: 1.25rem; line-height: 1.45; }

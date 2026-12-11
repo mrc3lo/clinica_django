@@ -474,6 +474,17 @@
     // ------------------------------------------------------------------
     // Mesa de trabajo
     // ------------------------------------------------------------------
+    // Pasa el equipo a "En Taller"; si el servidor lo rechaza (por ejemplo, edición cerrada) avisa en pantalla
+    async function cambiarAEnTaller(idOrden) {
+      try {
+        await ClinicaAPI.cambiarEstado(idOrden, 'En Taller');
+        return true;
+      } catch (e) {
+        AppUtils.showToast(e.message || 'No se pudo cambiar el estado del equipo.', 'danger');
+        return false;
+      }
+    }
+
     async function abrirMesaTrabajo(idOrden) {
       const orden = await ClinicaAPI.getOrdenPorId(idOrden);
       if (!orden) return;
@@ -484,7 +495,7 @@
           { titulo: 'Iniciar atención', textoOk: 'Iniciar atención' }
         );
         if (!iniciar) return;
-        await ClinicaAPI.cambiarEstado(idOrden, 'En Taller');
+        if (!await cambiarAEnTaller(idOrden)) return;
         orden.estado = 'En Taller';
         renderKanban();
       } else if (esTecnico && orden.estado === 'Pausado') {
@@ -493,7 +504,7 @@
           { titulo: 'Retomar equipo', textoOk: 'Retomar' }
         );
         if (!retomar) return;
-        await ClinicaAPI.cambiarEstado(idOrden, 'En Taller');
+        if (!await cambiarAEnTaller(idOrden)) return;
         orden.estado = 'En Taller';
         renderKanban();
       }
@@ -519,7 +530,7 @@
     }
 
     function pintarModal(orden) {
-      soloLectura = !ESTADOS_EDITABLES.includes(orden.estado);
+      soloLectura = !ESTADOS_EDITABLES.includes(orden.estado) || orden.clinicaCerrada;   // una edición cerrada es solo lectura
 
       document.getElementById('m-codigo').textContent = orden.etiquetaTaller;
       document.getElementById('m-equipo').textContent = `${orden.dispositivo.tipo} ${orden.dispositivo.marca} ${orden.dispositivo.modelo}`;

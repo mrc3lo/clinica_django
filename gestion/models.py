@@ -81,6 +81,36 @@ RESULTADOS_CHECKLIST = [
 ]
 
 
+class Clinica(models.Model):
+    """
+    Una edición anual de la Clínica del PC. Los equipos, checklists, bitácoras y encuestas pertenecen a su año,
+    de modo que cada edición se puede consultar y exportar por separado. Solo una edición está "Activa" a la vez
+    (recibe los equipos nuevos); las "Cerradas" quedan en solo lectura.
+    """
+    ESTADOS = [('Activa', 'Activa'), ('Cerrada', 'Cerrada')]
+
+    anio = models.PositiveSmallIntegerField(unique=True, verbose_name="Año")
+    nombre = models.CharField(max_length=80, verbose_name="Nombre de la edición")
+    estado = models.CharField(max_length=10, choices=ESTADOS, default='Activa')
+    creada_en = models.DateTimeField(auto_now_add=True)
+    cerrada_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-anio']
+
+    def __str__(self):
+        return f"{self.nombre} ({self.estado})"
+
+    @property
+    def abierta(self):
+        return self.estado == 'Activa'
+
+    @classmethod
+    def activa(cls):
+        """La edición que recibe los equipos nuevos (None si no hay ninguna abierta)."""
+        return cls.objects.filter(estado='Activa').first()
+
+
 class Propietario(models.Model):
     """
     Representa a la persona titular del computador (estudiante, docente o vecino de la comunidad).
@@ -151,6 +181,12 @@ class OrdenServicio(models.Model):
     Representa la ficha técnica y orden de trabajo activa en la clínica.
     Sigue el ciclo de vida de los 9 pasos del proceso.
     """
+    clinica = models.ForeignKey(
+        Clinica,
+        on_delete=models.PROTECT,
+        related_name='ordenes',
+        verbose_name="Clínica del PC (año)"
+    )
     dispositivo = models.ForeignKey(
         Dispositivo, 
         on_delete=models.CASCADE, 
@@ -258,7 +294,7 @@ class OrdenServicio(models.Model):
         # Las evaluaciones antiguas, registradas por orden, se siguen mostrando.
         datos_encuesta = None
         estado_encuesta = None
-        encuesta_cliente = getattr(propietario, 'encuesta', None)
+        encuesta_cliente = EncuestaCliente.objects.filter(propietario=propietario, clinica_id=self.clinica_id).first()
         if encuesta_cliente is not None and encuesta_cliente.respondida_en:
             datos_encuesta = {
                 'nota': encuesta_cliente.nota,
@@ -281,6 +317,8 @@ class OrdenServicio(models.Model):
 
         return {
             'idOrden': self.id,
+            'anio': self.clinica.anio,
+            'clinicaCerrada': not self.clinica.abierta,
             'idDispositivo': self.dispositivo.id,
             'etiquetaTaller': self.etiqueta_taller,
             'estado': self.estado,
@@ -358,16 +396,18 @@ class ItemChecklist(models.Model):
 class PlantillaChecklist(models.Model):
     """
     Ítem de la plantilla de checklist de un tipo de servicio.
+    Cada edición anual tiene la suya (los checklists varían un poco de un año a otro).
     Se carga por CSV desde Administración y se copia a cada orden nueva.
     Si no hay plantilla cargada para un servicio, se usa el catálogo por defecto.
     """
+    clinica = models.ForeignKey(Clinica, on_delete=models.CASCADE, related_name='plantillas', verbose_name="Clínica del PC (año)")
     tipo_servicio = models.CharField(max_length=50, choices=TIPOS_SERVICIO, verbose_name="Tipo de Servicio")
     codigo = models.CharField(max_length=20, verbose_name="Código (ej: F-01)")
     descripcion = models.CharField(max_length=250, verbose_name="Descripción de la Tarea")
     posicion = models.PositiveIntegerField(default=0, verbose_name="Posición en la lista")
 
     class Meta:
-        unique_together = ('tipo_servicio', 'codigo')
+        unique_together = ('clinica', 'tipo_servicio', 'codigo')
         ordering = ['tipo_servicio', 'posicion', 'id']
 
     def __str__(self):
@@ -437,14 +477,19 @@ class EvaluacionSatisfaccion(models.Model):
 class EncuestaCliente(models.Model):
     """
     Encuesta de satisfacción: se envía UNA sola vez por cliente, al correo registrado, cuando el técnico
-    cierra la ficha de su último equipo. El cliente la responde desde un enlace único (sin iniciar sesión).
+    cierra la ficha de su último equipo de ese año. El cliente la responde desde un enlace único (sin iniciar sesión).
     """
+
+    class Meta:
+        unique_together = ('propietario', 'clinica')
+
     ESTADOS_ENVIO = [
         ('Enviada', 'Enviada al correo'),
         ('Sin correo', 'El cliente no tiene correo registrado'),
         ('Error', 'No se pudo enviar el correo'),
     ]
-    propietario = models.OneToOneField(Propietario, on_delete=models.CASCADE, related_name='encuesta')
+    propietario = models.ForeignKey(Propietario, on_delete=models.CASCADE, related_name='encuestas')
+    clinica = models.ForeignKey(Clinica, on_delete=models.CASCADE, related_name='encuestas', verbose_name="Clínica del PC (año)")
     token = models.CharField(max_length=64, unique=True, verbose_name="Código del enlace")
     estado_envio = models.CharField(max_length=20, choices=ESTADOS_ENVIO, default='Enviada')
     creada_en = models.DateTimeField(auto_now_add=True)

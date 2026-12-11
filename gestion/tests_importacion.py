@@ -7,7 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client
 
 from autenticacion.models import Usuario
-from gestion.models import PlantillaChecklist, OrdenServicio
+from gestion.models import PlantillaChecklist, OrdenServicio, Clinica
 
 
 def csv_subido(texto, nombre='datos.csv', codificacion='utf-8-sig'):
@@ -88,7 +88,7 @@ class PruebasImportacionCSV(TestCase):
     # ---------------- Checklists ----------------
     def test_05_checklists_reemplaza_solo_servicios_incluidos(self):
         self.entrar('admin_t')
-        PlantillaChecklist.objects.create(tipo_servicio='Formateo', codigo='R-01', descripcion='Antiguo', posicion=1)
+        PlantillaChecklist.objects.create(clinica=Clinica.activa(), tipo_servicio='Formateo', codigo='R-01', descripcion='Antiguo', posicion=1)
         csv = (
             'tipo_servicio;codigo;descripcion\n'
             'Mantención Física;F-01;Abrir equipo\n'

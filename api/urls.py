@@ -31,6 +31,10 @@ urlpatterns = [
     # Encuesta de satisfacción del cliente (público: se entra desde el enlace del correo)
     path('encuesta/<str:token>/', views.api_encuesta_publica, name='api_encuesta_publica'),
 
+    # Ediciones anuales de la Clínica del PC (selector de año)
+    path('clinicas/', views.api_listar_clinicas, name='api_clinicas'),
+    path('clinicas/seleccionar/', views.api_seleccionar_clinica, name='api_seleccionar_clinica'),
+
     # Métricas del Dashboard y Reportes
     path('metricas/', views.api_obtener_metricas, name='api_metricas'),
 
@@ -41,6 +45,11 @@ urlpatterns = [
     path('admin/usuarios/importar/', views_admin.api_importar_usuarios, name='api_importar_usuarios'),
     path('admin/checklists/', views_admin.api_listar_plantillas, name='api_admin_checklists'),
     path('admin/checklists/importar/', views_admin.api_importar_checklists, name='api_importar_checklists'),
+
+    path('admin/clinicas/', views_admin.api_admin_clinicas, name='api_admin_clinicas'),
+    path('admin/clinicas/<int:clinica_id>/cerrar/', views_admin.api_cerrar_clinica, name='api_cerrar_clinica'),
+    path('admin/clinicas/<int:clinica_id>/reabrir/', views_admin.api_reabrir_clinica, name='api_reabrir_clinica'),
+    path('admin/clinicas/<int:clinica_id>/exportar/', views_admin.api_exportar_clinica, name='api_exportar_clinica'),
 
     # Disponibilidad (monitoreo)
     path('salud/', views.api_salud, name='api_salud'),

@@ -184,7 +184,7 @@ def procesar_usuarios(archivo_bytes, confirmar=False):
 # CHECKLISTS
 # ==============================================================================
 
-def procesar_checklists(archivo_bytes, confirmar=False):
+def procesar_checklists(archivo_bytes, confirmar=False, clinica=None):
     filas, error = leer_csv(archivo_bytes, ['tipo_servicio', 'codigo', 'descripcion'])
     if error:
         return {'error': error}
@@ -219,15 +219,16 @@ def procesar_checklists(archivo_bytes, confirmar=False):
 
     if confirmar:
         validas = [r for r in resultados if r['estado'] == 'nuevo']
-        # La plantilla de cada servicio incluido en el archivo se reemplaza completa.
+        # La plantilla de cada servicio incluido en el archivo se reemplaza completa, solo para la edición del año.
         # Las órdenes que ya existen conservan sus checklists actuales.
         servicios_incluidos = {r['tipo_servicio'] for r in validas}
         with transaction.atomic():
-            PlantillaChecklist.objects.filter(tipo_servicio__in=servicios_incluidos).delete()
+            PlantillaChecklist.objects.filter(clinica=clinica, tipo_servicio__in=servicios_incluidos).delete()
             contador = {}
             for r in validas:
                 contador[r['tipo_servicio']] = contador.get(r['tipo_servicio'], 0) + 1
                 PlantillaChecklist.objects.create(
+                    clinica=clinica,
                     tipo_servicio=r['tipo_servicio'],
                     codigo=r['codigo'],
                     descripcion=r['descripcion'],

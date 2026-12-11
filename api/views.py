@@ -29,6 +29,7 @@ from gestion.models import (
     EvaluacionSatisfaccion,
     PlantillaChecklist,
     EncuestaCliente,
+    Clinica,
     ESTADOS_ORDEN,
     TIPOS_DISPOSITIVO,
     normalizar_servicios,
@@ -78,12 +79,12 @@ CATALOGO_CHECKLISTS = {
 }
 
 
-def obtener_catalogo_checklist(tipo_servicio):
+def obtener_catalogo_checklist(tipo_servicio, clinica):
     """
-    Retorna la lista (codigo, descripcion) de checklist para un tipo de servicio.
-    Usa la plantilla cargada por CSV; si no hay ninguna, usa el catálogo por defecto.
+    Retorna la lista (codigo, descripcion) de checklist para un tipo de servicio en una edición anual.
+    Usa la plantilla cargada por CSV para ese año; si no hay ninguna, usa el catálogo por defecto.
     """
-    plantilla = PlantillaChecklist.objects.filter(tipo_servicio=tipo_servicio)
+    plantilla = PlantillaChecklist.objects.filter(clinica=clinica, tipo_servicio=tipo_servicio)
     if plantilla.exists():
         return [(p.codigo, p.descripcion) for p in plantilla]
     return CATALOGO_CHECKLISTS.get(tipo_servicio, [])
@@ -121,6 +122,22 @@ def orden_oculta_para_tecnico(usuario, orden):
     return (orden.tecnico_asignado or '').strip().lower() != usuario.nombre_completo.strip().lower()
 
 
+def clinica_seleccionada(request):
+    """
+    La edición anual que el usuario está viendo (queda en su sesión).
+    Si no eligió ninguna: la activa o, si no hay, la más reciente.
+    """
+    elegida = request.session.get('clinica_id')
+    clinica = Clinica.objects.filter(pk=elegida).first() if elegida else None
+    return clinica or Clinica.activa() or Clinica.objects.first()
+
+
+def respuesta_clinica_cerrada(orden):
+    return JsonResponse({
+        'error': f'La {orden.clinica.nombre} está cerrada: solo se puede consultar, no modificar.'
+    }, status=409)
+
+
 def respuesta_orden_ajena():
     return JsonResponse({'error': 'Esta orden está asignada a otro técnico.'}, status=403)
 
@@ -146,18 +163,18 @@ def gestionar_encuesta_al_cerrar(orden, request):
     Devuelve un resumen para mostrárselo al técnico.
     """
     propietario = orden.dispositivo.propietario
-    encuesta = getattr(propietario, 'encuesta', None)
+    encuesta = EncuestaCliente.objects.filter(propietario=propietario, clinica=orden.clinica).first()
     if encuesta is not None and encuesta.estado_envio == 'Enviada':
         return {'estado': 'Ya enviada', 'mensaje': 'Este cliente ya recibió su encuesta: no se envía otra.'}
 
     otros = OrdenServicio.objects.filter(
-        dispositivo__propietario=propietario, estado__in=ESTADOS_EN_PROCESO).exclude(pk=orden.pk).count()
+        dispositivo__propietario=propietario, clinica=orden.clinica, estado__in=ESTADOS_EN_PROCESO).exclude(pk=orden.pk).count()
     if otros:
         return {'estado': 'Pendiente',
                 'mensaje': f'El cliente tiene {otros} equipo(s) más en proceso: la encuesta se enviará al cerrar el último.'}
 
     if encuesta is None:
-        encuesta = EncuestaCliente(propietario=propietario, token=secrets.token_urlsafe(32))
+        encuesta = EncuestaCliente(propietario=propietario, clinica=orden.clinica, token=secrets.token_urlsafe(32))
     enlace = request.build_absolute_uri(f'/encuesta/{encuesta.token}/')
 
     if not propietario.correo:
@@ -189,11 +206,11 @@ def gestionar_encuesta_al_cerrar(orden, request):
     return resultado
 
 
-def obtener_catalogo_para_servicios(servicios):
+def obtener_catalogo_para_servicios(servicios, clinica):
     """Junta los checklists de todos los servicios de la orden (sin repetir códigos)."""
     items, codigos = [], set()
     for servicio in servicios:
-        for codigo, descripcion in obtener_catalogo_checklist(servicio):
+        for codigo, descripcion in obtener_catalogo_checklist(servicio, clinica):
             if codigo not in codigos:
                 codigos.add(codigo)
                 items.append((codigo, descripcion))
@@ -206,7 +223,7 @@ def sincronizar_checklist(orden):
     agrega los ítems que faltan y quita los que quedaron PENDIENTES y ya no corresponden.
     Los ítems ya revisados (OK, FALLA, N/A) nunca se borran.
     """
-    catalogo = obtener_catalogo_para_servicios(orden.servicios)
+    catalogo = obtener_catalogo_para_servicios(orden.servicios, orden.clinica)
     codigos = {codigo for codigo, _ in catalogo}
     orden.items_checklist.filter(resultado='PENDIENTE').exclude(codigo_item__in=codigos).delete()
     existentes = set(orden.items_checklist.values_list('codigo_item', flat=True))
@@ -440,7 +457,8 @@ def api_listar_o_crear_ordenes(request):
         filtro_rut = request.GET.get('rut', '').strip()
         filtro_servicio = request.GET.get('servicio', '').strip()
 
-        queryset = OrdenServicio.objects.select_related('dispositivo', 'dispositivo__propietario').all()
+        queryset = OrdenServicio.objects.select_related('clinica', 'dispositivo', 'dispositivo__propietario').filter(
+            clinica=clinica_seleccionada(request))
 
         if filtro_estado:
             queryset = queryset.filter(estado=filtro_estado)
@@ -495,8 +513,18 @@ def api_listar_o_crear_ordenes(request):
                     # El público anónimo no puede sobrescribir los datos de un titular ya registrado
                     propietario, _ = Propietario.objects.get_or_create(rut=rut, defaults=datos_titular)
 
-                total_equipos = Dispositivo.objects.count() + 1
-                etiqueta = f"CLI-PC-2026-{total_equipos:04d}"
+                clinica = Clinica.activa()
+                if clinica is None:
+                    return JsonResponse({
+                        'error': 'Por ahora no hay una Clínica del PC abierta. El administrador debe crear o reabrir la edición del año.'
+                    }, status=409)
+
+                # Etiqueta correlativa dentro del año (CLI-PC-<año>-<n>)
+                n = OrdenServicio.objects.filter(clinica=clinica).count() + 1
+                etiqueta = f"CLI-PC-{clinica.anio}-{n:04d}"
+                while Dispositivo.objects.filter(etiqueta_taller=etiqueta).exists():
+                    n += 1
+                    etiqueta = f"CLI-PC-{clinica.anio}-{n:04d}"
 
                 tipo = datos.get('tipo') if datos.get('tipo') in TIPOS_DISPOSITIVO_VALIDOS else 'Notebook'
                 marca = texto_seguro(datos.get('marca') or 'Genérico', MAX_TEXTO_CORTO)
@@ -525,6 +553,7 @@ def api_listar_o_crear_ordenes(request):
                     estado_inicial, encendido, inspeccion, tecnico = 'Preinscrito', None, '', None
 
                 orden = OrdenServicio.objects.create(
+                    clinica=clinica,
                     dispositivo=dispositivo,
                     etiqueta_taller=etiqueta,
                     estado=estado_inicial,
@@ -535,7 +564,7 @@ def api_listar_o_crear_ordenes(request):
                     tecnico_asignado=tecnico
                 )
 
-                items_plantilla = obtener_catalogo_para_servicios(servicios)
+                items_plantilla = obtener_catalogo_para_servicios(servicios, clinica)
                 for codigo, descripcion in items_plantilla:
                     ItemChecklist.objects.create(
                         orden=orden,
@@ -571,6 +600,8 @@ def api_detalle_orden(request, orden_id):
         return JsonResponse({'orden': dic_orden(orden, usuario)})
 
     elif request.method in ['PUT', 'POST']:
+        if not orden.clinica.abierta:
+            return respuesta_clinica_cerrada(orden)
         try:
             datos = leer_json(request)
             es_tecnico_o_admin = usuario.rol in ('tecnico', 'admin')
@@ -664,6 +695,8 @@ def api_cambiar_estado_orden(request, orden_id):
         usuario = obtener_usuario_actual(request)
         if orden_oculta_para_tecnico(usuario, orden):
             return respuesta_orden_ajena()
+        if not orden.clinica.abierta:
+            return respuesta_clinica_cerrada(orden)
         datos = leer_json(request)
         nuevo_estado = datos.get('estado')
 
@@ -709,6 +742,8 @@ def api_actualizar_checklist(request, orden_id):
         orden = OrdenServicio.objects.get(id=orden_id)
         if orden_oculta_para_tecnico(usuario, orden):
             return respuesta_orden_ajena()
+        if not orden.clinica.abierta:
+            return respuesta_clinica_cerrada(orden)
         datos = leer_json(request)
         codigo = texto_seguro(datos.get('codigo'), 20)
         resultado = datos.get('resultado', 'OK')
@@ -753,6 +788,8 @@ def api_agregar_observacion(request, orden_id):
         orden = OrdenServicio.objects.get(id=orden_id)
         if orden_oculta_para_tecnico(obtener_usuario_actual(request), orden):
             return respuesta_orden_ajena()
+        if not orden.clinica.abierta:
+            return respuesta_clinica_cerrada(orden)
         datos = leer_json(request)
         texto = texto_seguro(datos.get('texto'))
         hallazgo_legal = datos.get('hallazgoLegal') is True
@@ -810,6 +847,8 @@ def api_marcar_listo(request, orden_id):
         orden = OrdenServicio.objects.get(id=orden_id)
         if orden_oculta_para_tecnico(usuario, orden):
             return respuesta_orden_ajena()
+        if not orden.clinica.abierta:
+            return respuesta_clinica_cerrada(orden)
         if orden.estado != 'En Taller':
             return JsonResponse({'error': 'El equipo debe estar "En Taller" para marcarlo listo para entrega.'}, status=409)
         if not orden.servicios_confirmados:
@@ -855,6 +894,8 @@ def api_guardar_entrega(request, orden_id):
         orden = OrdenServicio.objects.select_related('dispositivo', 'dispositivo__propietario').get(id=orden_id)
         if orden_oculta_para_tecnico(usuario, orden):
             return respuesta_orden_ajena()
+        if not orden.clinica.abierta:
+            return respuesta_clinica_cerrada(orden)
         if orden.estado != 'Listo para Entrega':
             return JsonResponse({'error': 'El equipo solo se entrega cuando está marcado como listo para entrega.'}, status=409)
 
@@ -914,7 +955,7 @@ def api_encuesta_publica(request, token):
         return JsonResponse({'error': 'El enlace de la encuesta no es válido.'}, status=404)
 
     if request.method == 'GET':
-        equipos = OrdenServicio.objects.filter(dispositivo__propietario=encuesta.propietario, estado='Entregado Conforme')
+        equipos = OrdenServicio.objects.filter(dispositivo__propietario=encuesta.propietario, clinica=encuesta.clinica, estado='Entregado Conforme')
         nombre = encuesta.propietario.nombre_completo
         return JsonResponse({
             'nombre': nombre.split()[0] if nombre else '',
@@ -948,28 +989,31 @@ def api_encuesta_publica(request, token):
 
 @api_roles_permitidos(['docente'])
 def api_obtener_metricas(request):
-    """GET: Retorna contadores calculados desde SQLite."""
-    total = OrdenServicio.objects.count()
-    preinscritos = OrdenServicio.objects.filter(estado='Preinscrito').count()
-    recepcionados = OrdenServicio.objects.filter(estado='Recepcionado').count()
-    en_taller = OrdenServicio.objects.filter(estado__in=['En Taller', 'Pausado']).count()
-    listos = OrdenServicio.objects.filter(estado='Listo para Entrega').count()
-    entregados = OrdenServicio.objects.filter(estado='Entregado Conforme').count()
-    custodia = OrdenServicio.objects.filter(estado='En Custodia').count()
+    """GET: Retorna contadores de la edición anual que se está viendo."""
+    clinica = clinica_seleccionada(request)
+    base = OrdenServicio.objects.filter(clinica=clinica)
+    total = base.count()
+    preinscritos = base.filter(estado='Preinscrito').count()
+    recepcionados = base.filter(estado='Recepcionado').count()
+    en_taller = base.filter(estado__in=['En Taller', 'Pausado']).count()
+    listos = base.filter(estado='Listo para Entrega').count()
+    entregados = base.filter(estado='Entregado Conforme').count()
+    custodia = base.filter(estado='En Custodia').count()
 
-    # Promedio de satisfacción: encuestas respondidas por los clientes (y evaluaciones antiguas)
-    notas = list(EvaluacionSatisfaccion.objects.values_list('nota', flat=True))
-    notas += list(EncuestaCliente.objects.filter(respondida_en__isnull=False).values_list('nota', flat=True))
+    # Promedio de satisfacción: encuestas respondidas por los clientes (y evaluaciones antiguas) de esta edición
+    notas = list(EvaluacionSatisfaccion.objects.filter(orden__clinica=clinica).values_list('nota', flat=True))
+    notas += list(EncuestaCliente.objects.filter(clinica=clinica, respondida_en__isnull=False).values_list('nota', flat=True))
     promedio_satisfaccion = round(sum(notas) / len(notas), 1) if notas else 5.0
 
     servicios = {
         # Una orden con varios servicios cuenta una vez en cada uno
-        'Mantención Física': OrdenServicio.objects.filter(tipo_servicio__icontains='Mantención Física').count(),
-        'Mantención Lógica': OrdenServicio.objects.filter(tipo_servicio__icontains='Mantención Lógica').count(),
-        'Formateo': OrdenServicio.objects.filter(tipo_servicio__icontains='Formateo').count(),
+        'Mantención Física': base.filter(tipo_servicio__icontains='Mantención Física').count(),
+        'Mantención Lógica': base.filter(tipo_servicio__icontains='Mantención Lógica').count(),
+        'Formateo': base.filter(tipo_servicio__icontains='Formateo').count(),
     }
 
     return JsonResponse({
+        'clinica': {'id': clinica.id, 'anio': clinica.anio, 'nombre': clinica.nombre} if clinica else None,
         'total': total,
         'preinscrito': preinscritos,
         'recepcionado': recepcionados,
@@ -980,6 +1024,32 @@ def api_obtener_metricas(request):
         'promedioSatisfaccion': promedio_satisfaccion,
         'servicios': servicios
     })
+
+
+# ==============================================================================
+# EDICIONES ANUALES (selector de año para todo el personal)
+# ==============================================================================
+
+@api_roles_permitidos(ROLES_PERSONAL)
+def api_listar_clinicas(request):
+    """GET: Ediciones anuales existentes y cuál está viendo el usuario."""
+    seleccionada = clinica_seleccionada(request)
+    return JsonResponse({'clinicas': [{
+        'id': c.id, 'anio': c.anio, 'nombre': c.nombre, 'estado': c.estado,
+        'seleccionada': bool(seleccionada and seleccionada.id == c.id),
+    } for c in Clinica.objects.all()]})
+
+
+@api_roles_permitidos(ROLES_PERSONAL)
+def api_seleccionar_clinica(request):
+    """POST: El usuario elige qué año quiere ver (se guarda en su sesión)."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Use POST'}, status=405)
+    clinica = Clinica.objects.filter(pk=leer_json(request).get('id')).first() if str(leer_json(request).get('id', '')).isdigit() else None
+    if clinica is None:
+        return JsonResponse({'error': 'La edición indicada no existe.'}, status=404)
+    request.session['clinica_id'] = clinica.id
+    return JsonResponse({'mensaje': f'Viendo la {clinica.nombre}.', 'clinica': {'id': clinica.id, 'anio': clinica.anio, 'estado': clinica.estado}})
 
 
 # ==============================================================================
@@ -1022,6 +1092,12 @@ def sembrar_datos_demo():
             OrdenServicio.objects.all().delete()
             Dispositivo.objects.all().delete()
             Propietario.objects.all().delete()
+            Clinica.objects.all().delete()
+
+            # Edición del año en curso (activa) y la del año anterior (cerrada, para mostrar el historial)
+            anio = timezone.localtime().year
+            clinica = Clinica.objects.create(anio=anio, nombre=f'Clínica del PC {anio}', estado='Activa')
+            clinica_previa = Clinica.objects.create(anio=anio - 1, nombre=f'Clínica del PC {anio - 1}', estado='Cerrada', cerrada_en=timezone.now())
 
             # 3. Propietarios
             p1 = Propietario.objects.create(
@@ -1053,7 +1129,7 @@ def sembrar_datos_demo():
                 marca="Lenovo",
                 modelo="IdeaPad 3 15ITL6",
                 numero_serie="PF29XKL9",
-                etiqueta_taller="CLI-PC-2026-0001"
+                etiqueta_taller=f"CLI-PC-{anio}-0001"
             )
             d2 = Dispositivo.objects.create(
                 propietario=p1,
@@ -1061,7 +1137,7 @@ def sembrar_datos_demo():
                 marca="HP",
                 modelo="Pavilion x360",
                 numero_serie="CND918491J",
-                etiqueta_taller="CLI-PC-2026-0002"
+                etiqueta_taller=f"CLI-PC-{anio}-0002"
             )
             d3 = Dispositivo.objects.create(
                 propietario=p2,
@@ -1069,7 +1145,7 @@ def sembrar_datos_demo():
                 marca="HP",
                 modelo="24-df0014la",
                 numero_serie="8CC0210MQP",
-                etiqueta_taller="CLI-PC-2026-0003"
+                etiqueta_taller=f"CLI-PC-{anio}-0003"
             )
             d4 = Dispositivo.objects.create(
                 propietario=p3,
@@ -1077,11 +1153,12 @@ def sembrar_datos_demo():
                 marca="Asus",
                 modelo="TUF Gaming FX505",
                 numero_serie="L4NRCX0184",
-                etiqueta_taller="CLI-PC-2026-0004"
+                etiqueta_taller=f"CLI-PC-{anio}-0004"
             )
 
             # 5. Órdenes con estados
             o1 = OrdenServicio.objects.create(
+                clinica=clinica,
                 dispositivo=d1,
                 etiqueta_taller=d1.etiqueta_taller,
                 estado="En Taller",
@@ -1105,6 +1182,7 @@ def sembrar_datos_demo():
             )
 
             o2 = OrdenServicio.objects.create(
+                clinica=clinica,
                 dispositivo=d2,
                 etiqueta_taller=d2.etiqueta_taller,
                 estado="Preinscrito",
@@ -1115,6 +1193,7 @@ def sembrar_datos_demo():
                 ItemChecklist.objects.create(orden=o2, codigo_item=cod, descripcion=desc, resultado='PENDIENTE')
 
             o3 = OrdenServicio.objects.create(
+                clinica=clinica,
                 dispositivo=d3,
                 etiqueta_taller=d3.etiqueta_taller,
                 estado="Listo para Entrega",
@@ -1142,6 +1221,7 @@ def sembrar_datos_demo():
             )
 
             o4 = OrdenServicio.objects.create(
+                clinica=clinica,
                 dispositivo=d4,
                 etiqueta_taller=d4.etiqueta_taller,
                 estado="Entregado Conforme",
@@ -1178,9 +1258,10 @@ def sembrar_datos_demo():
                 tipo="Notebook",
                 marca="Dell",
                 modelo="Inspiron 15",
-                etiqueta_taller="CLI-PC-2026-0005"
+                etiqueta_taller=f"CLI-PC-{anio}-0005"
             )
             o5 = OrdenServicio.objects.create(
+                clinica=clinica,
                 dispositivo=d5,
                 etiqueta_taller=d5.etiqueta_taller,
                 estado="Recepcionado",
@@ -1191,6 +1272,23 @@ def sembrar_datos_demo():
             )
             for cod, desc in CATALOGO_CHECKLISTS['Mantención Lógica']:
                 ItemChecklist.objects.create(orden=o5, codigo_item=cod, descripcion=desc, resultado='PENDIENTE')
+
+            # Edición anterior (cerrada): dos equipos entregados, con su encuesta respondida
+            for n, (rut, nombre, correo, tec, marca, modelo, serv) in enumerate([
+                ("11.111.111-1", "Sofía Rojas Díaz", "sofia.rojas@correo.cl", "Matías Garrido", "Acer", "Aspire 5", "Mantención Física"),
+                ("22.222.222-2", "Luis Herrera Soto", "luis.herrera@correo.cl", "Fernanda López", "Dell", "Vostro 3510", "Formateo"),
+            ], start=1):
+                cliente = Propietario.objects.create(rut=rut, nombre_completo=nombre, telefono="+56 9 5000 000" + str(n), correo=correo, comuna="Concepción")
+                disp = Dispositivo.objects.create(propietario=cliente, tipo="Notebook", marca=marca, modelo=modelo, numero_serie=f"PREV{n}0001", etiqueta_taller=f"CLI-PC-{anio - 1}-{n:04d}")
+                prev = OrdenServicio.objects.create(
+                    clinica=clinica_previa, dispositivo=disp, etiqueta_taller=disp.etiqueta_taller, estado="Entregado Conforme",
+                    tecnico_asignado=tec, tipo_servicio=serv, servicios_confirmados=True, falla_reportada="Mantención solicitada en la edición anterior",
+                    encendido_inicial=True, fecha_cierre=timezone.now(), prueba_conjunta_en=timezone.now(), llamada_realizada=True)
+                for cod, desc in CATALOGO_CHECKLISTS[serv]:
+                    ItemChecklist.objects.create(orden=prev, codigo_item=cod, descripcion=desc, resultado='OK')
+                EncuestaCliente.objects.create(propietario=cliente, clinica=clinica_previa, token=f"demo-previa-{n}",
+                                               estado_envio='Enviada', nota=5 if n == 1 else 4,
+                                               comentario="Muy buena atención.", respondida_en=timezone.now())
 
             return True, 'Base de datos poblada exitosamente con usuarios locales y órdenes de prueba.'
 

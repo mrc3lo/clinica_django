@@ -15,7 +15,7 @@ from django.core.management import call_command
 from django.test import TestCase, Client
 from django.utils import timezone
 
-from gestion.models import Propietario, Dispositivo, OrdenServicio, EvaluacionSatisfaccion
+from gestion.models import Propietario, Dispositivo, OrdenServicio, EvaluacionSatisfaccion, Clinica
 from gestion.utiles_tests import cliente_con_sesion
 
 JSON = 'application/json'
@@ -25,7 +25,7 @@ def crear_orden(rut, nombre, estado, dias_antiguedad, n):
     propietario = Propietario.objects.create(rut=rut, nombre_completo=nombre, telefono='+56 9 1234 5678', correo='a@b.cl')
     dispositivo = Dispositivo.objects.create(propietario=propietario, marca='HP', modelo='X', etiqueta_taller=f'CLI-PC-2026-9{n:03d}')
     fecha = timezone.now() - timedelta(days=dias_antiguedad)
-    orden = OrdenServicio.objects.create(dispositivo=dispositivo, etiqueta_taller=dispositivo.etiqueta_taller,
+    orden = OrdenServicio.objects.create(clinica=Clinica.activa(), dispositivo=dispositivo, etiqueta_taller=dispositivo.etiqueta_taller,
                                          estado=estado, falla_reportada='x', fecha_cierre=fecha if estado == 'Entregado Conforme' else None)
     OrdenServicio.objects.filter(pk=orden.pk).update(fecha_ingreso=fecha)
     return propietario, orden
@@ -63,7 +63,7 @@ class PruebasRetencionDeDatos(TestCase):
     def test_03_titular_con_una_orden_activa_no_se_depura(self):
         p, _ = crear_orden('11.111.111-1', 'Titular Mixto', 'Entregado Conforme', 120, 1)
         dispositivo = Dispositivo.objects.create(propietario=p, marca='Dell', modelo='Y', etiqueta_taller='CLI-PC-2026-9999')
-        OrdenServicio.objects.create(dispositivo=dispositivo, etiqueta_taller='CLI-PC-2026-9999', estado='En Taller', falla_reportada='x')
+        OrdenServicio.objects.create(clinica=Clinica.activa(), dispositivo=dispositivo, etiqueta_taller='CLI-PC-2026-9999', estado='En Taller', falla_reportada='x')
         call_command('depurar_datos', stdout=StringIO())
         p.refresh_from_db()
         self.assertEqual(p.nombre_completo, 'Titular Mixto')

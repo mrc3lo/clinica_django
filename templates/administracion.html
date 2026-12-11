@@ -35,19 +35,52 @@
   <main class="main-content">
     <div class="page-header">
       <div>
-        <div class="step-indicator">Administración • Carga masiva por CSV</div>
+        <div class="step-indicator">Administración • Clínicas por año y carga masiva</div>
         <h1 class="page-title">Administración del Sistema</h1>
-        <p class="page-subtitle">Crea docentes y técnicos, y define los checklists de cada servicio, subiendo un archivo CSV. Siempre verás una vista previa antes de guardar.</p>
+        <p class="page-subtitle">Administra las ediciones anuales de la Clínica del PC (y expórtalas a Excel), y crea docentes, técnicos y checklists subiendo un archivo CSV. Siempre verás una vista previa antes de guardar.</p>
       </div>
     </div>
 
     <div class="tabs-admin">
-      <button class="tab-admin activa" data-panel="panel-usuarios">Usuarios (docentes y técnicos)</button>
+      <button class="tab-admin activa" data-panel="panel-clinicas">Clínicas por año</button>
+      <button class="tab-admin" data-panel="panel-usuarios">Usuarios (docentes y técnicos)</button>
       <button class="tab-admin" data-panel="panel-checklists">Checklists</button>
     </div>
 
+    <!-- ===================== CLÍNICAS POR AÑO ===================== -->
+    <section class="panel-admin activo" id="panel-clinicas">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Ediciones de la Clínica del PC</h2>
+          <span style="font-size:0.8rem; color:var(--gris-medio); font-weight:600;">Una edición por año • solo una abierta a la vez</span>
+        </div>
+        <p class="ayuda-csv">
+          Cada año tiene su propia edición: equipos, checklists, bitácoras y encuestas quedan separados por año.
+          Las ediciones <strong>cerradas</strong> son de solo lectura. Desde aquí puedes <strong>exportar cada año a Excel</strong>
+          (por defecto anonimizado, sin datos personales de los clientes).
+        </p>
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>Edición</th><th>Estado</th><th>Equipos</th><th>Entregados</th><th>En proceso</th><th>Encuestas</th><th style="text-align:right;">Acciones</th></tr></thead>
+            <tbody id="tbody-clinicas"><tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--gris-medio);">Cargando...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.5rem;">
+        <div class="card-header"><h2 class="card-title">Crear la edición de un nuevo año</h2></div>
+        <div id="aviso-nueva-clinica" class="ayuda-csv" style="display:none; color:var(--inacap-rojo); font-weight:600;"></div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label required">Año</label><input type="number" id="nueva-anio" class="form-control" min="2000" max="2100"></div>
+          <div class="form-group"><label class="form-label">Nombre (opcional)</label><input type="text" id="nueva-nombre" class="form-control" maxlength="80" placeholder="Clínica del PC 2027"></div>
+          <div class="form-group"><label class="form-label">Checklists</label><select id="nueva-copiar" class="form-control"></select></div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-crear-clinica">Crear edición</button>
+      </div>
+    </section>
+
     <!-- ===================== USUARIOS ===================== -->
-    <section class="panel-admin activo" id="panel-usuarios">
+    <section class="panel-admin" id="panel-usuarios">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">Cargar usuarios desde CSV</h2>
@@ -266,7 +299,7 @@
         const r = await fetch('/api/admin/checklists/');
         const json = await r.json();
         cont.className = '';
-        cont.innerHTML = json.plantillas.map(p => `
+        cont.innerHTML = (json.clinica ? `<p class="ayuda-csv"><strong>${esc(json.clinica.nombre)}</strong> (${esc(json.clinica.estado.toLowerCase())}): los checklists de cada año son independientes.</p>` : '') + json.plantillas.map(p => `
           <div style="margin-bottom:1.25rem;">
             <h3 style="font-size:1rem; font-weight:800; margin-bottom:0.4rem;">${esc(p.tipo_servicio)}
               <span class="badge ${p.origen === 'CSV' ? 'badge-listo' : 'badge-custodia'}" style="margin-left:0.4rem;">${p.origen === 'CSV' ? 'Cargada por CSV' : 'Por defecto'}</span></h3>
@@ -279,6 +312,118 @@
       }
     }
 
+    // ---- Clínicas por año ----
+    let clinicasAdmin = [];
+
+    async function cargarClinicas() {
+      const tbody = document.getElementById('tbody-clinicas');
+      try {
+        const r = await fetch('/api/admin/clinicas/');
+        clinicasAdmin = (await r.json()).clinicas || [];
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#B4101F;">No se pudo cargar la lista.</td></tr>';
+        return;
+      }
+      const hayAbierta = clinicasAdmin.some(c => c.estado === 'Activa');
+      tbody.innerHTML = clinicasAdmin.length ? clinicasAdmin.map(c => `
+        <tr>
+          <td><strong>${esc(c.nombre)}</strong><br><small style="color:var(--gris-medio);">Creada ${esc(c.creada)}${c.cerrada ? ' • cerrada ' + esc(c.cerrada) : ''}</small></td>
+          <td><span class="badge ${c.estado === 'Activa' ? 'badge-listo' : 'badge-custodia'}">${c.estado === 'Activa' ? 'Activa (abierta)' : 'Cerrada (solo lectura)'}</span></td>
+          <td>${c.equipos}</td><td>${c.entregados}</td><td>${c.enProceso}</td><td>${c.encuestasRespondidas} / ${c.encuestasEnviadas}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            <button class="btn btn-outline btn-sm" data-accion="exportar" data-id="${c.id}">Exportar Excel</button>
+            ${c.estado === 'Activa'
+              ? `<button class="btn btn-secondary btn-sm" data-accion="cerrar" data-id="${c.id}">Cerrar edición</button>`
+              : `<button class="btn btn-outline btn-sm" data-accion="reabrir" data-id="${c.id}" ${hayAbierta ? 'disabled title="Primero cierra la edición abierta"' : ''}>Reabrir</button>`}
+          </td>
+        </tr>`).join('') : '<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--gris-medio);">Aún no hay ediciones.</td></tr>';
+
+      // Formulario de nueva edición
+      const anios = clinicasAdmin.map(c => c.anio);
+      document.getElementById('nueva-anio').value = anios.length ? Math.max(...anios) + 1 : new Date().getFullYear();
+      document.getElementById('nueva-copiar').innerHTML = '<option value="">Partir con los checklists por defecto</option>' +
+        clinicasAdmin.map(c => `<option value="${c.id}">Copiar los de la ${esc(c.nombre)}</option>`).join('');
+      const aviso = document.getElementById('aviso-nueva-clinica');
+      aviso.style.display = hayAbierta ? 'block' : 'none';
+      aviso.textContent = hayAbierta ? 'Para crear la edición de un nuevo año, primero cierra la que está abierta.' : '';
+      document.getElementById('btn-crear-clinica').disabled = hayAbierta;
+    }
+
+    async function enviarAccion(url, datos = {}) {
+      const r = await fetch(url, { method: 'POST', headers: ClinicaAPI.cabeceras(), body: JSON.stringify(datos) });
+      const json = await r.json().catch(() => ({}));
+      return { ok: r.ok, estado: r.status, json };
+    }
+
+    function dialogoExportar(clinica) {
+      const fondo = document.createElement('div');
+      fondo.className = 'modal-overlay active';
+      fondo.style.zIndex = '2000';
+      fondo.innerHTML = `<div class="modal-content" style="max-width:480px;">
+        <div class="modal-header"><h3 class="modal-title">Exportar ${esc(clinica.nombre)}</h3></div>
+        <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5; margin-bottom:0.85rem;">
+          Se descargará un Excel con el resumen del año y el detalle de equipos, checklists, bitácora y encuestas.</p>
+        <label style="display:flex; gap:0.55rem; font-size:0.85rem; cursor:pointer; line-height:1.45;">
+          <input type="checkbox" id="exp-personales" style="margin-top:0.25rem; accent-color:var(--inacap-rojo);">
+          <span><strong>Incluir datos personales</strong> (RUT, nombre, teléfono y correo de los clientes y terceros, y comentarios de las encuestas).
+          Déjalo sin marcar para un archivo anonimizado.</span></label>
+        <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.5rem;">
+          <button class="btn btn-outline btn-sm" data-r="0">Cancelar</button>
+          <button class="btn btn-primary btn-sm" data-r="1">Descargar Excel</button></div></div>`;
+      fondo.addEventListener('click', e => {
+        if (e.target === fondo || (e.target.dataset && e.target.dataset.r === '0')) return fondo.remove();
+        if (e.target.dataset && e.target.dataset.r === '1') {
+          const personales = fondo.querySelector('#exp-personales').checked ? 1 : 0;
+          window.location.href = `/api/admin/clinicas/${clinica.id}/exportar/?datosPersonales=${personales}`;
+          fondo.remove();
+          AppUtils.showToast('Descargando el Excel...', 'success');
+        }
+      });
+      document.body.appendChild(fondo);
+    }
+
+    document.getElementById('tbody-clinicas').addEventListener('click', async e => {
+      const boton = e.target.closest('[data-accion]');
+      if (!boton || boton.disabled) return;
+      const c = clinicasAdmin.find(x => x.id === Number(boton.dataset.id));
+      if (!c) return;
+
+      if (boton.dataset.accion === 'exportar') return dialogoExportar(c);
+
+      if (boton.dataset.accion === 'cerrar') {
+        if (!await AppUtils.confirmar(`Al cerrar la ${c.nombre} quedará en solo lectura y no se podrán registrar ni modificar sus equipos. ¿Continuar?`, { titulo: 'Cerrar la edición', textoOk: 'Cerrar edición' })) return;
+        let res = await enviarAccion(`/api/admin/clinicas/${c.id}/cerrar/`);
+        if (res.estado === 409 && res.json.pendientes) {
+          if (!await AppUtils.confirmar(`${res.json.error} ¿Pasarlos a "En Custodia" y cerrar la edición?`, { titulo: 'Equipos en proceso', textoOk: 'Pasar a custodia y cerrar' })) return;
+          res = await enviarAccion(`/api/admin/clinicas/${c.id}/cerrar/`, { pasarACustodia: true });
+        }
+        AppUtils.showToast(res.ok ? res.json.mensaje : res.json.error, res.ok ? 'success' : 'danger');
+      } else if (boton.dataset.accion === 'reabrir') {
+        const res = await enviarAccion(`/api/admin/clinicas/${c.id}/reabrir/`);
+        AppUtils.showToast(res.ok ? res.json.mensaje : res.json.error, res.ok ? 'success' : 'danger');
+      }
+      await cargarClinicas();
+      cargarPlantillas();
+      AppUtils.cargarSelectorClinica();
+    });
+
+    document.getElementById('btn-crear-clinica').addEventListener('click', async () => {
+      const datos = {
+        anio: Number(document.getElementById('nueva-anio').value),
+        nombre: document.getElementById('nueva-nombre').value.trim(),
+        copiarChecklistsDe: document.getElementById('nueva-copiar').value || null
+      };
+      const res = await enviarAccion('/api/admin/clinicas/', datos);
+      AppUtils.showToast(res.ok ? res.json.mensaje : res.json.error, res.ok ? 'success' : 'danger');
+      if (res.ok) {
+        document.getElementById('nueva-nombre').value = '';
+        await cargarClinicas();
+        cargarPlantillas();
+        AppUtils.cargarSelectorClinica();
+      }
+    });
+
+    cargarClinicas();
     cargarUsuarios();
     cargarPlantillas();
   </script>

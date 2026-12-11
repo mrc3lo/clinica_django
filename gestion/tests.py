@@ -7,7 +7,7 @@ Todo implementado con la tabla local 'Usuario' en SQLite sin usar django.contrib
 import json
 from django.test import TestCase, Client
 from autenticacion.models import Usuario
-from gestion.models import Propietario, Dispositivo, OrdenServicio
+from gestion.models import Propietario, Dispositivo, OrdenServicio, Clinica
 
 class PruebasControlAccesoYRoles(TestCase):
     def assertSinAcceso(self, ruta):
@@ -147,7 +147,7 @@ class PruebasControlAccesoYRoles(TestCase):
         """El docente ya no firma V°B°: solo el técnico marca el equipo listo (y el docente no puede)."""
         prop = Propietario.objects.create(rut="12.345.678-9", nombre_completo="Cliente Test", telefono="123")
         disp = Dispositivo.objects.create(propietario=prop, tipo="Notebook", marca="HP", modelo="15", etiqueta_taller="CLI-PC-2026-0099")
-        orden = OrdenServicio.objects.create(dispositivo=disp, etiqueta_taller="CLI-PC-2026-0099", estado="En Taller")
+        orden = OrdenServicio.objects.create(clinica=Clinica.activa(), dispositivo=disp, etiqueta_taller="CLI-PC-2026-0099", estado="En Taller")
 
         # El endpoint del V°B° docente ya no existe
         self.iniciar_sesion(self.u_docente)
