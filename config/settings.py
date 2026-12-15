@@ -58,7 +58,17 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'config.seguridad.CabecerasSeguridadMiddleware',   # Content-Security-Policy y Permissions-Policy
 ]
+
+# Caché compartida entre procesos (guarda los contadores de intentos de login y de la encuesta).
+# La tabla se crea sola con «python manage.py migrate».
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'cache_clinica',
+    }
+}
 
 ROOT_URLCONF = 'config.urls'
 
@@ -118,6 +128,10 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.environ.get('CLINICA_SSL_REDIRECT', '1') == '1'
     SECURE_HSTS_SECONDS = 31536000
+    # Incluir subdominios solo si todo el dominio usa HTTPS (CLINICA_HSTS_SUBDOMINIOS=0 para desactivarlo)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = os.environ.get('CLINICA_HSTS_SUBDOMINIOS', '1') == '1'
+    # El preload es irreversible a corto plazo: queda desactivado salvo decisión expresa (CLINICA_HSTS_PRELOAD=1)
+    SECURE_HSTS_PRELOAD = os.environ.get('CLINICA_HSTS_PRELOAD', '0') == '1'
 
 # ==============================================================================
 # BITÁCORA DE SEGURIDAD (OWASP A09): logins fallidos, bloqueos y acciones sensibles

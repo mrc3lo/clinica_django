@@ -168,7 +168,8 @@ El docente solo ve **Panel**, **Estudiantes** y **Métricas**. No firma visto bu
 - **Validación en servidor:** RUT (módulo 11), teléfono, correo, estados, nota 1-5 y largos máximos (`gestion/validadores.py`).
 - **Login:** bloqueo temporal tras 5 intentos fallidos, sesión regenerada al entrar, cookies HttpOnly y SameSite, contraseñas solo con hash.
 - **Bitácora de seguridad:** logger `clinica` (logins fallidos, bloqueos, cambios de estado, V°B°, entregas).
-- Pruebas: `gestion/tests_seguridad.py`. Revisión de despliegue: `CLINICA_DEBUG=0 CLINICA_SECRET_KEY=... python manage.py check --deploy`.
+- **Cabeceras (informe N°4):** `Content-Security-Policy` y `Permissions-Policy` en todas las respuestas (`config/seguridad.py`). Los contadores de intentos de login y de la encuesta pública usan una caché en base de datos compartida entre procesos (la tabla se crea con `python manage.py migrate`); la encuesta limita 60 solicitudes por IP cada 10 minutos. HSTS incluye subdominios (`CLINICA_HSTS_SUBDOMINIOS`); el preload queda apagado (`CLINICA_HSTS_PRELOAD`).
+- Pruebas: `gestion/tests_seguridad.py` y `gestion/tests_correcciones_n4.py`. Revisión de despliegue: `CLINICA_DEBUG=0 CLINICA_SECRET_KEY=... python manage.py check --deploy`.
 
 ## 📅 10. Ediciones anuales de la Clínica del PC
 

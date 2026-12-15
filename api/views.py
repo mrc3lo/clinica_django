@@ -56,6 +56,10 @@ CRITICIDADES_VALIDAS = ('Baja', 'Media', 'Alta')
 MAX_INTENTOS_LOGIN = 5
 VENTANA_BLOQUEO_SEGUNDOS = 15 * 60
 
+# Encuesta pública (sin sesión): máximo de solicitudes por IP en la ventana
+MAX_SOLICITUDES_ENCUESTA = 60
+VENTANA_ENCUESTA_SEGUNDOS = 10 * 60
+
 # Catálogo estándar de checklists según el informe técnico de INACAP
 CATALOGO_CHECKLISTS = {
     'Mantención Física': [
@@ -284,6 +288,19 @@ def leer_json(request):
 
 def ip_cliente(request):
     return request.META.get('REMOTE_ADDR', 'desconocida')
+
+
+def limite_excedido(llave, maximo, ventana_segundos):
+    """
+    Limitador de solicitudes por llave (por ejemplo, por IP). Cuenta esta solicitud y dice si se pasó
+    del máximo dentro de la ventana. Usa la caché compartida, así el límite vale entre procesos.
+    """
+    cache.add(llave, 0, ventana_segundos)
+    try:
+        return cache.incr(llave) > maximo
+    except ValueError:
+        cache.set(llave, 1, ventana_segundos)
+        return False
 
 
 def error_interno(contexto):
@@ -958,6 +975,10 @@ def api_encuesta_publica(request, token):
     Encuesta de satisfacción del cliente, a la que llega desde el enlace de su correo (sin iniciar sesión).
     GET: datos mínimos para mostrar la encuesta. POST: guarda la respuesta (una sola vez por cliente).
     """
+    # Endpoint sin sesión: se limita por IP para frenar el abuso y los intentos de adivinar enlaces
+    if limite_excedido(f'encuesta:{ip_cliente(request)}', MAX_SOLICITUDES_ENCUESTA, VENTANA_ENCUESTA_SEGUNDOS):
+        registro.warning('Encuesta: demasiadas solicitudes ip=%s', ip_cliente(request))
+        return JsonResponse({'error': 'Demasiadas solicitudes. Espere unos minutos.'}, status=429)
     try:
         encuesta = EncuestaCliente.objects.select_related('propietario').get(token=token)
     except EncuestaCliente.DoesNotExist:
