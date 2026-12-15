@@ -570,7 +570,7 @@ def api_listar_o_crear_ordenes(request):
                 if usuario and usuario.cumple('preinscripcion:I', 'recepcion:I'):
                     estado_inicial = datos.get('estado') if datos.get('estado') in ESTADOS_VALIDOS else 'Preinscrito'
                     encendido = datos.get('encendidoInicial', None)
-                    inspeccion = texto_seguro(datos.get('detalleInspeccionPrevia'))
+                    inspeccion = ''   # la inspección visual previa la registra el técnico en taller
                     tecnico = None
                 else:
                     # Público (QR) y otros perfiles: la orden siempre nace "Preinscrito" y sin datos de taller
@@ -664,7 +664,8 @@ def api_detalle_orden(request, orden_id):
                 orden.estado = datos['estado']
             if 'encendidoInicial' in datos and (datos['encendidoInicial'] is None or isinstance(datos['encendidoInicial'], bool)):
                 orden.encendido_inicial = datos['encendidoInicial']
-            if 'detalleInspeccionPrevia' in datos:
+            # Inspección visual previa: la registra el técnico en taller (Recepción ya no la hace)
+            if 'detalleInspeccionPrevia' in datos and es_tecnico_o_admin:
                 orden.detalle_inspeccion_previa = texto_seguro(datos['detalleInspeccionPrevia'])
 
             # Servicios: el cliente los elige al pre-inscribirse y el técnico los confirma junto a él en taller
@@ -862,7 +863,7 @@ def api_marcar_listo(request, orden_id):
     """
     POST: El técnico marca el equipo como "Listo para Entrega" al terminar su trabajo.
     Ya no hay un visto bueno previo del docente: el visto bueno es la prueba conjunta con el cliente al entregar.
-    Para marcarlo listo, los servicios deben estar confirmados con el cliente y el checklist completo.
+    Para marcarlo listo, el técnico debe haber registrado la inspección visual previa, confirmado los servicios con el cliente y completado el checklist.
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'Use POST'}, status=405)
@@ -877,6 +878,8 @@ def api_marcar_listo(request, orden_id):
             return respuesta_clinica_cerrada(orden)
         if orden.estado != 'En Taller':
             return JsonResponse({'error': 'El equipo debe estar "En Taller" para marcarlo listo para entrega.'}, status=409)
+        if not (orden.detalle_inspeccion_previa or '').strip():
+            return JsonResponse({'error': 'Registra la inspección visual previa del equipo antes de marcarlo como listo.'}, status=400)
         if not orden.servicios_confirmados:
             return JsonResponse({'error': 'Confirma los servicios con el cliente antes de marcar el equipo como listo.'}, status=400)
 
@@ -1299,7 +1302,7 @@ def sembrar_datos_demo():
                 tecnico_asignado="Matías Garrido",
                 tipo_servicio="Mantención Lógica",
                 falla_reportada="Se queda pegado al iniciar Windows y tiene muchos programas abiertos",
-                detalle_inspeccion_previa="Sin daños visibles en la carcasa."
+                detalle_inspeccion_previa=""   # recién recepcionado: la inspección la hará el técnico en taller
             )
             for cod, desc in CATALOGO_CHECKLISTS['Mantención Lógica']:
                 ItemChecklist.objects.create(orden=o5, codigo_item=cod, descripcion=desc, resultado='PENDIENTE')

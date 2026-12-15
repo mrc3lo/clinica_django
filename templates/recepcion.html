@@ -16,7 +16,7 @@
       <div>
         <div class="step-indicator">Paso 02 • Servicio al Cliente</div>
         <h1 class="page-title">Recepción y Constatación Inicial</h1>
-        <p class="page-subtitle">Búsqueda por nombre o RUT del titular, inspección visual del equipo y asignación del técnico que lo atenderá.</p>
+        <p class="page-subtitle">Búsqueda por nombre o RUT del titular, recepción del equipo y asignación del técnico que lo atenderá (la inspección visual la hace el técnico en taller).</p>
       </div>
       <div>
         <button class="btn btn-outline btn-sm" onclick="abrirRegistroManualExpress()">+ Registro Express (Sin QR)</button>
@@ -94,12 +94,7 @@
               <select id="rec-tecnico" class="form-control" required>
                 <option value="">Seleccione un técnico...</option>
               </select>
-              <div class="form-help">Solo ese técnico verá este equipo en su mesa de taller.</div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label required">Inspección Visual Previa (Detalles físicos)</label>
-              <textarea id="rec-inspeccion" class="form-control" placeholder="Detalle marcas físicas preexistentes (ej: bisagra derecha trizada, pernos faltantes, rayón en tapa...)" required></textarea>
+              <div class="form-help">Solo ese técnico verá este equipo en su mesa de taller. La inspección visual previa del equipo la realiza el técnico en taller.</div>
             </div>
 
             <button type="submit" class="btn btn-secondary btn-block" id="btn-confirmar-rec" style="padding: 0.85rem;">
@@ -126,7 +121,7 @@
           <div><strong>Equipo:</strong> <span id="t-equipo">-</span></div>
           <div><strong>Servicios:</strong> <span id="t-servicio">-</span></div>
           <div><strong>Técnico asignado:</strong> <span id="t-tecnico">-</span></div>
-          <div><strong>Inspección:</strong> <span id="t-obs">-</span></div>
+          <div><strong>Inspección visual:</strong> <span id="t-obs">Pendiente: la realiza el técnico en taller</span></div>
         </div>
 
         <div style="border-top: 1px dashed #E5E7EB; margin-top: 1.25rem; padding-top: 1rem; text-align: center; font-size: 0.74rem; color: var(--gris-medio);">
@@ -307,7 +302,6 @@
       document.getElementById('selected-orden-id').value = orden.idOrden;
       document.getElementById('rec-servicios-texto').textContent = AppUtils.textoServicios(orden);
       document.getElementById('rec-tecnico').value = '';
-      document.getElementById('rec-inspeccion').value = orden.detalleInspeccionPrevia || '';
 
       document.getElementById('reception-form-card').scrollIntoView({ behavior: 'smooth' });
     }
@@ -318,7 +312,7 @@
         ['Estado', AppUtils.getStatusBadge(orden.estado)],
         ['Servicios', esc(AppUtils.textoServicios(orden)) + (orden.serviciosConfirmados ? ' <span style="color:var(--gris-medio);">(confirmados por el técnico)</span>' : ' <span style="color:var(--gris-medio);">(los confirma el técnico)</span>')],
         ['Encendido', orden.encendidoInicial === null ? 'Pendiente: lo verifica el técnico en taller' : AppUtils.textoEncendido(orden.encendidoInicial)],
-        ['Inspección visual previa', esc(orden.detalleInspeccionPrevia || 'Sin observaciones')],
+        ['Inspección visual previa', orden.detalleInspeccionPrevia ? esc(orden.detalleInspeccionPrevia) + ' <span style="color:var(--gris-medio);">(registrada por el técnico)</span>' : 'Pendiente: la realiza el técnico en taller'],
         ['N° de serie', esc(orden.dispositivo.numeroSerie || 'Aún no registrado por el técnico')],
         ['Técnico asignado', esc(orden.tecnicoAsignado || 'Sin asignar')],
         ['Ingreso', esc(orden.fechaIngreso || '—')]
@@ -376,7 +370,6 @@
       if (!ordenSeleccionadaActual) return;
 
       const ordenId = ordenSeleccionadaActual.idOrden;
-      const inspeccion = document.getElementById('rec-inspeccion').value.trim();
       const tecnico = document.getElementById('rec-tecnico').value;
       if (!tecnico) {
         AppUtils.showToast('Seleccione el técnico que atenderá el equipo.', 'warning');
@@ -389,8 +382,7 @@
           headers: ClinicaAPI.cabeceras(),
           body: JSON.stringify({
             estado: 'Recepcionado',
-            tecnicoAsignado: tecnico,
-            detalleInspeccionPrevia: inspeccion
+            tecnicoAsignado: tecnico
           })
         });
 
@@ -408,7 +400,6 @@
         document.getElementById('t-equipo').textContent = `${ordenSeleccionadaActual.dispositivo.tipo} ${ordenSeleccionadaActual.dispositivo.marca}`;
         document.getElementById('t-servicio').textContent = AppUtils.textoServicios(ordenSeleccionadaActual);
         document.getElementById('t-tecnico').textContent = tecnico;
-        document.getElementById('t-obs').textContent = inspeccion;
 
         AppUtils.openModal('ticket-modal');
         AppUtils.showToast(`Equipo recepcionado: ${ordenSeleccionadaActual.etiquetaTaller}`, 'success');

@@ -138,9 +138,10 @@ Instalación rápida: `pip install -r requirements.txt`, luego `python manage.py
 ## 🔧 7. Flujo de trabajo vigente (Recepción → Técnico → Docente → Técnico)
 
 1. **Pre-inscripción (cliente o Recepción en Registro Express):** datos del titular y del equipo, los **servicios que solicita** y la falla que observa. No se piden accesorios.
-2. **Recepción:** inspección visual del equipo y **asignación del técnico** (obligatoria; se puede cambiar hasta que el técnico inicie). Una orden se recepciona una sola vez.
+2. **Recepción:** recepciona el equipo y **asigna al técnico** (obligatorio; se puede cambiar hasta que el técnico inicie). Una orden se recepciona una sola vez. Recepción ya no hace la inspección visual.
 3. **Técnico (solo ve los equipos que Recepción le asignó):**
    - ve la **observación del cliente** (falla reportada),
+   - hace la **inspección visual previa** (marcas físicas que el equipo ya trae; obligatoria para marcarlo listo),
    - verifica **si el equipo enciende** y registra el **número de serie**,
    - hace la **toma de síntomas** (lista de síntomas frecuentes + texto libre),
    - **confirma los servicios con el cliente** (puede ajustarlos): recién ahí se habilita el checklist,

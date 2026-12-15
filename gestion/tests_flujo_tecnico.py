@@ -35,11 +35,12 @@ class BaseFlujo(TestCase):
 
     def recepcionar(self, id_orden, tecnico='Ana Técnica'):
         return post(self.recepcion, f'/api/ordenes/{id_orden}/', {
-            'estado': 'Recepcionado', 'tecnicoAsignado': tecnico, 'detalleInspeccionPrevia': 'Sin daños'})
+            'estado': 'Recepcionado', 'tecnicoAsignado': tecnico})
 
     def completar_trabajo(self, id_orden):
         """El técnico inicia, confirma los servicios con el cliente y completa todo el checklist."""
         post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'En Taller'})
+        post(self.tecnico, f'/api/ordenes/{id_orden}/', {'detalleInspeccionPrevia': 'Sin daños visibles'})   # la hace el técnico
         orden = post(self.tecnico, f'/api/ordenes/{id_orden}/', {'serviciosConfirmados': True}).json()['orden']
         for codigo in orden['checklists']:
             post(self.tecnico, f'/api/ordenes/{id_orden}/checklists/', {'codigo': codigo, 'resultado': 'OK'})
@@ -292,6 +293,7 @@ class PruebasMarcarListo(BaseFlujo):
         id_orden = self.preinscribir()
         self.recepcionar(id_orden)
         post(self.tecnico, f'/api/ordenes/{id_orden}/estado/', {'estado': 'En Taller'})
+        post(self.tecnico, f'/api/ordenes/{id_orden}/', {'detalleInspeccionPrevia': 'Sin daños visibles'})
         return id_orden
 
     def listo(self, id_orden, cliente=None):

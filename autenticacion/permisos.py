@@ -21,11 +21,11 @@ APLICACIONES = [
         'I': 'Registrar equipos en nombre del cliente (sin QR)'}),
     ('recepcion', 'Recepción', 'Atención', {
         'C': 'Ver la pantalla de recepción y buscar clientes',
-        'I': 'Recepcionar equipos (inspección visual)',
+        'I': 'Recepcionar equipos y asignarles técnico',
         'M': 'Asignar o cambiar el técnico antes de que el equipo entre a taller'}),
     ('taller', 'Taller', 'Taller', {
         'C': 'Ver la mesa de taller',
-        'M': 'Trabajar los equipos: síntomas, servicios, checklist y marcar listo'}),
+        'M': 'Trabajar los equipos: inspección visual previa, síntomas, servicios, checklist y marcar listo'}),
     ('entrega', 'Retiro y cierre', 'Taller', {
         'C': 'Ver los equipos listos para entregar',
         'M': 'Llamar al cliente, hacer la prueba conjunta y cerrar la ficha'}),
@@ -74,13 +74,13 @@ PERFILES_SISTEMA = {
     },
     'recepcion': {
         'nombre': 'Recepción y Atención',
-        'descripcion': 'Recibe los equipos, hace la inspección visual y asigna el técnico.',
+        'descripcion': 'Recibe los equipos y asigna el técnico (la inspección visual la hace el técnico).',
         'permisos': {'preinscripcion': ['I'], 'recepcion': ['C', 'I', 'M'], 'equipos_todos': ['C'],
                      'datos_personales': ['C']},
     },
     'tecnico': {
         'nombre': 'Estudiante Técnico de Taller',
-        'descripcion': 'Atiende los equipos que tiene asignados y los entrega al cliente.',
+        'descripcion': 'Atiende los equipos que tiene asignados: inspección visual, trabajo en taller y entrega al cliente.',
         'permisos': {'taller': ['C', 'M'], 'entrega': ['C', 'M'], 'bitacora': ['C', 'I']},
     },
 }

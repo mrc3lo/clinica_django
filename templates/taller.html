@@ -130,9 +130,6 @@
           <strong style="color:var(--inacap-rojo);">Observación del cliente (falla reportada):</strong>
           <div id="m-falla" style="margin-top:0.2rem; color:var(--text-main);">-</div>
         </div>
-        <div style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
-          <strong>Inspección visual previa (recepción):</strong> <span id="m-inspeccion">-</span>
-        </div>
       </div>
 
       <!-- Técnico responsable (lo asigna Recepción) -->
@@ -143,6 +140,17 @@
           <select id="m-tecnico-select" class="form-control"></select>
           <button class="btn btn-secondary btn-sm js-edicion" onclick="cambiarTecnicoAdmin()">Cambiar técnico</button>
         </div>
+      </div>
+
+      <!-- Inspección visual previa (la hace el técnico, antes de intervenir el equipo) -->
+      <div class="form-group bloque-taller">
+        <label class="form-label required" style="display:flex; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
+          <span>Inspección visual previa (detalles físicos)</span>
+          <span class="estado-paso pendiente" id="inspeccion-estado">Pendiente</span>
+        </label>
+        <div class="form-help" style="margin-bottom:0.6rem;">Antes de intervenir el equipo, registra las marcas físicas que ya trae (ej: bisagra trizada, pernos faltantes, rayón en tapa). Si no tiene daños visibles, escríbelo.</div>
+        <textarea id="m-inspeccion-input" class="form-control js-campo" rows="2" maxlength="1000" placeholder="Detalle de lo observado en la carcasa, pantalla y puertos..."></textarea>
+        <div style="margin-top:0.5rem;"><button class="btn btn-secondary btn-sm js-edicion" onclick="guardarInspeccion()">Guardar inspección</button></div>
       </div>
 
       <!-- Verificación de encendido (la hace el técnico) -->
@@ -538,7 +546,7 @@
       document.getElementById('m-equipo').textContent = `${orden.dispositivo.tipo} ${orden.dispositivo.marca} ${orden.dispositivo.modelo}`;
       document.getElementById('m-prop').textContent = `Titular: ${orden.propietario.nombre} | Tel: ${orden.propietario.telefono}`;
       document.getElementById('m-servicio').textContent = AppUtils.textoServicios(orden);
-      document.getElementById('m-inspeccion').textContent = orden.detalleInspeccionPrevia || 'Sin observaciones previas';
+      document.getElementById('m-inspeccion-input').value = orden.detalleInspeccionPrevia || '';
       document.getElementById('m-falla').textContent = orden.fallaReportada || 'El cliente no reportó una falla.';
 
       document.getElementById('m-tecnico-texto').textContent = orden.tecnicoAsignado || 'Sin asignar';
@@ -587,6 +595,11 @@
       document.getElementById('no-enciende-warning').style.display = orden.encendidoInicial === false ? 'block' : 'none';
       document.getElementById('encendido-estado').textContent =
         orden.encendidoInicial === null ? 'Aún sin verificar.' : `Verificado: ${AppUtils.textoEncendido(orden.encendidoInicial)}.`;
+
+      const hayInspeccion = !!(orden.detalleInspeccionPrevia || '').trim();
+      const estInsp = document.getElementById('inspeccion-estado');
+      estInsp.textContent = hayInspeccion ? 'Registrada' : 'Pendiente';
+      estInsp.className = 'estado-paso ' + (hayInspeccion ? 'ok' : 'pendiente');
 
       const haySintomas = (orden.sintomas || []).length > 0 || !!orden.sintomasDetalle;
       const estSint = document.getElementById('sintomas-estado');
@@ -709,6 +722,22 @@
       }
     }
 
+    // Inspección visual previa: la registra el técnico antes de intervenir el equipo
+    async function guardarInspeccion() {
+      const detalle = document.getElementById('m-inspeccion-input').value.trim();
+      if (!detalle) {
+        AppUtils.showToast('Describe la inspección visual del equipo (si no tiene daños, escríbelo).', 'warning');
+        return;
+      }
+      try {
+        await guardarCambios({ detalleInspeccionPrevia: detalle });
+        await recargarOrdenActiva();
+        AppUtils.showToast('Inspección visual registrada.', 'success');
+      } catch (e) {
+        AppUtils.showToast(e.message || 'Error al guardar la inspección visual', 'danger');
+      }
+    }
+
     // Toma de síntomas: lista de síntomas frecuentes + descripción libre
     async function guardarSintomas() {
       const marcados = [...document.querySelectorAll('#lista-sintomas input:checked')].map(c => c.value);
@@ -822,6 +851,10 @@
 
       // Avisos (no bloquean) sobre lo demás de la ficha
       const avisos = [];
+      if (orden && !(orden.detalleInspeccionPrevia || '').trim()) {
+        AppUtils.showToast('Antes de marcarlo listo, registra la inspección visual previa del equipo.', 'warning');
+        return;
+      }
       if (orden && !orden.dispositivo.numeroSerie) avisos.push('falta registrar el número de serie');
       if (orden && orden.encendidoInicial === null) avisos.push('falta verificar si el equipo enciende');
       if (orden && !(orden.sintomas || []).length && !orden.sintomasDetalle) avisos.push('falta tomar los síntomas');
