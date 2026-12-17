@@ -38,7 +38,7 @@ APLICACIONES = [
     ('datos_personales', 'Datos personales de los clientes', 'Privacidad', {
         'C': 'Ver el RUT completo (sin esto, se muestra enmascarado)'}),
     ('clinicas', 'Clínicas por año', 'Administración', {
-        'C': 'Ver las ediciones anuales',
+        'C': 'Ver las ediciones anuales y consultar los años anteriores (sin esto, solo se ve la edición vigente)',
         'I': 'Crear la edición de un año nuevo',
         'M': 'Cerrar y reabrir ediciones'}),
     ('exportacion', 'Exportar a Excel', 'Administración', {

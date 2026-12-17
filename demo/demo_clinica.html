@@ -1192,7 +1192,7 @@ const APPS = [
   ['bitacora', 'Bitácora de los equipos', 'Taller', { C: 'Leer la bitácora', I: 'Agregar anotaciones (incluye reportar hallazgos legales)' }],
   ['equipos_todos', 'Equipos de todos los técnicos', 'Taller', { C: 'Ver los equipos de todos (sin esto, solo ve los que tiene asignados)', M: 'Trabajar o reasignar equipos de cualquier técnico, y pasarlos a custodia' }],
   ['datos_personales', 'Datos personales de los clientes', 'Privacidad', { C: 'Ver el RUT completo (sin esto, se muestra enmascarado)' }],
-  ['clinicas', 'Clínicas por año', 'Administración', { C: 'Ver las ediciones anuales', I: 'Crear la edición de un año nuevo', M: 'Cerrar y reabrir ediciones' }],
+  ['clinicas', 'Clínicas por año', 'Administración', { C: 'Ver las ediciones anuales y consultar los años anteriores (sin esto, solo se ve la edición vigente)', I: 'Crear la edición de un año nuevo', M: 'Cerrar y reabrir ediciones' }],
   ['exportacion', 'Exportar', 'Administración', { C: 'Descargar los datos de una edición' }],
   ['usuarios', 'Usuarios', 'Administración', { C: 'Ver los usuarios', I: 'Crear usuarios por CSV', M: 'Cambiar el perfil de un usuario y activarlo o desactivarlo' }],
   ['perfiles', 'Perfiles y permisos', 'Administración', { C: 'Ver los perfiles y sus permisos', I: 'Crear perfiles', M: 'Editar los permisos de los perfiles y darlos de baja', E: 'Eliminar perfiles personalizados sin usuarios' }],
@@ -1223,7 +1223,10 @@ const textoEnc = v => v === null ? 'Sin verificar' : v ? 'Sí enciende' : 'No en
 
 /* Ediciones anuales: una "Clínica del PC" por año; solo una está activa (abierta) */
 const activa = () => S.clinicas.find(c => c.estado === 'Activa') || null;
-const vista = () => S.clinicas.find(c => c.id === S.vista) || activa() || S.clinicas[0];
+/* Solo quien tiene el permiso «Clínicas por año» (por defecto, el administrador) ve ediciones anteriores; el resto ve siempre la vigente */
+const veAnteriores = () => { const u = usuario(); return !!u && puede('clinicas'); };
+const vigente = () => activa() || [...S.clinicas].sort((x, y) => y.anio - x.anio)[0];
+const vista = () => (veAnteriores() && S.clinicas.find(c => c.id === S.vista)) || vigente();
 const delAnio = () => S.ordenes.filter(o => o.clinica === vista().id);
 const cerrada = o => { const c = S.clinicas.find(x => x.id === o.clinica); return !c || c.estado !== 'Activa'; };
 const ek = o => o.cliente.rut + '|' + o.clinica;   // la encuesta es una por cliente y por año
@@ -1375,12 +1378,12 @@ function menu() {
   document.body.classList.add('con-sidebar');
   $('#nav').innerHTML = `<button class="sidebar-toggle" id="burger" aria-label="Abrir menú">&#9776;</button><div class="sidebar-fondo" id="fondo"></div>
   <aside class="sidebar" id="sidebar"><a href="#/${u ? inicio() : 'login'}" class="brand sidebar-brand"><span class="brand-badge">INACAP</span><div><span class="brand-title">Clínica del PC</span><span class="brand-subtitle">San Pedro de la Paz • TI3043</span></div></a>
-  ${u ? `<div class="sidebar-clinica"><label for="sel-clin">Edición que estás viendo</label><select id="sel-clin" class="form-control">${[...S.clinicas].sort((a, b) => b.anio - a.anio).map(c => `<option value="${c.id}" ${c.id === vista().id ? 'selected' : ''}>${esc(c.nombre)} — ${c.estado === 'Activa' ? 'activa' : 'cerrada'}</option>`).join('')}</select></div>` : ''}
+  ${u ? `<div class="sidebar-clinica"><label for="sel-clin">Edición que estás viendo</label><select id="sel-clin" class="form-control"${veAnteriores() ? '' : ' disabled'}>${[...S.clinicas].filter(c => veAnteriores() || c.id === vista().id).sort((a, b) => b.anio - a.anio).map(c => `<option value="${c.id}" ${c.id === vista().id ? 'selected' : ''}>${esc(c.nombre)} — ${c.estado === 'Activa' ? 'activa' : 'cerrada'}</option>`).join('')}</select></div>` : ''}
   <nav><ul class="nav-links">${items.join('')}</ul></nav>
   <div class="sidebar-usuario">${u ? `<div class="sidebar-usuario-nombre">${esc(u.n)}</div><div class="sidebar-usuario-rol">${esc(perfilDe(u).nombre)}</div><button class="btn btn-outline btn-sm btn-block" data-acc="salir">Salir</button>` : `<a href="#/login" class="btn btn-primary btn-sm btn-block">Ingresar</a>`}
   <button class="btn btn-outline btn-sm btn-block" style="margin-top:.5rem;font-size:.72rem" data-acc="reset">Restablecer demostración</button></div></aside>`;
   $('#burger').onclick = () => alternarMenu(); $('#fondo').onclick = () => alternarMenu(false);
-  const selClin = $('#sel-clin'); if (selClin) selClin.onchange = e => { S.vista = Number(e.target.value); guardar(); render(); };
+  const selClin = $('#sel-clin'); if (selClin) selClin.onchange = e => { if (!veAnteriores()) return; S.vista = Number(e.target.value); guardar(); render(); };
 }
 function alternarMenu(v) { const m = $('#sidebar'); const mostrar = typeof v === 'boolean' ? v : !m.classList.contains('abierto'); m.classList.toggle('abierto', mostrar); $('#fondo').classList.toggle('visible', mostrar); }
 function parsear() { const h = location.hash.replace(/^#\/?/, ''); const [p, q] = h.split('?'); const partes = p.split('/'); return { ruta: partes[0] || 'login', param: partes[1], q: new URLSearchParams(q || '') }; }

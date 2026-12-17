@@ -130,14 +130,32 @@ def orden_oculta_para_tecnico(usuario, orden):
     return (orden.tecnico_asignado or '').strip().lower() != usuario.nombre_completo.strip().lower()
 
 
+def puede_ver_ediciones_anteriores(usuario):
+    """Solo los perfiles con el permiso «Clínicas por año» (por defecto, el Administrador) ven años anteriores."""
+    return bool(usuario and usuario.puede('clinicas', 'C'))
+
+
+def edicion_vigente():
+    """La edición que ve todo el personal sin permiso de años anteriores: la activa o, si no hay, la más reciente."""
+    return Clinica.activa() or Clinica.objects.first()
+
+
 def clinica_seleccionada(request):
     """
     La edición anual que el usuario está viendo (queda en su sesión).
     Si no eligió ninguna: la activa o, si no hay, la más reciente.
+    Quien no puede ver años anteriores siempre ve la edición vigente, aunque su sesión diga otra cosa.
     """
+    if not puede_ver_ediciones_anteriores(obtener_usuario_actual(request)):
+        return edicion_vigente()
     elegida = request.session.get('clinica_id')
     clinica = Clinica.objects.filter(pk=elegida).first() if elegida else None
-    return clinica or Clinica.activa() or Clinica.objects.first()
+    return clinica or edicion_vigente()
+
+
+def orden_de_edicion_anterior_oculta(usuario, orden):
+    """True si la ficha es de una edición cerrada y el usuario no tiene permiso para ver años anteriores."""
+    return not orden.clinica.abierta and not puede_ver_ediciones_anteriores(usuario)
 
 
 def respuesta_clinica_cerrada(orden):
@@ -617,6 +635,8 @@ def api_detalle_orden(request, orden_id):
         return JsonResponse({'error': f'No existe una orden con ID {orden_id}'}, status=404)
 
     usuario = obtener_usuario_actual(request)
+    if orden_de_edicion_anterior_oculta(usuario, orden):
+        return JsonResponse({'error': 'Las fichas de ediciones anteriores solo las ve quien tiene permiso sobre las clínicas por año.'}, status=403)
     if orden_oculta_para_tecnico(usuario, orden):
         return respuesta_orden_ajena()
 
@@ -1067,10 +1087,14 @@ def api_obtener_metricas(request):
 def api_listar_clinicas(request):
     """GET: Ediciones anuales existentes y cuál está viendo el usuario."""
     seleccionada = clinica_seleccionada(request)
+    if puede_ver_ediciones_anteriores(obtener_usuario_actual(request)):
+        ediciones = list(Clinica.objects.all())
+    else:
+        ediciones = [seleccionada] if seleccionada else []   # sin permiso, solo la edición vigente
     return JsonResponse({'clinicas': [{
         'id': c.id, 'anio': c.anio, 'nombre': c.nombre, 'estado': c.estado,
         'seleccionada': bool(seleccionada and seleccionada.id == c.id),
-    } for c in Clinica.objects.all()]})
+    } for c in ediciones]})
 
 
 @api_permiso()
@@ -1081,6 +1105,9 @@ def api_seleccionar_clinica(request):
     clinica = Clinica.objects.filter(pk=leer_json(request).get('id')).first() if str(leer_json(request).get('id', '')).isdigit() else None
     if clinica is None:
         return JsonResponse({'error': 'La edición indicada no existe.'}, status=404)
+    vigente = edicion_vigente()
+    if not puede_ver_ediciones_anteriores(obtener_usuario_actual(request)) and (vigente is None or clinica.id != vigente.id):
+        return JsonResponse({'error': 'Tu perfil solo puede ver la edición vigente.'}, status=403)
     request.session['clinica_id'] = clinica.id
     return JsonResponse({'mensaje': f'Viendo la {clinica.nombre}.', 'clinica': {'id': clinica.id, 'anio': clinica.anio, 'estado': clinica.estado}})
 

@@ -12,6 +12,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client, override_settings
 from openpyxl import load_workbook
 
+from autenticacion.models import Perfil
 from gestion.models import Clinica, Dispositivo, EncuestaCliente, OrdenServicio, PlantillaChecklist, Propietario
 from gestion.tests_flujo_tecnico import BaseFlujo, post
 from gestion.utiles_tests import cliente_con_sesion
@@ -65,10 +66,10 @@ class PruebasEdicionesAnuales(TestCase):
     def test_04_cada_usuario_ve_solo_el_ano_que_eligio(self):
         crear_orden_en(self.previa, f'CLI-PC-{self.previa.anio}-0001')
         preinscribir()
-        self.assertEqual(self.ids(self.docente), {f'CLI-PC-{self.actual.anio}-0001'})
-        r = post(self.docente, '/api/clinicas/seleccionar/', {'id': self.previa.id})
+        self.assertEqual(self.ids(self.admin), {f'CLI-PC-{self.actual.anio}-0001'})
+        r = post(self.admin, '/api/clinicas/seleccionar/', {'id': self.previa.id})
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(self.ids(self.docente), {f'CLI-PC-{self.previa.anio}-0001'})
+        self.assertEqual(self.ids(self.admin), {f'CLI-PC-{self.previa.anio}-0001'})
         # La elección es por usuario: recepción sigue viendo el año activo
         self.assertEqual(self.ids(self.recepcion), {f'CLI-PC-{self.actual.anio}-0001'})
 
@@ -76,17 +77,43 @@ class PruebasEdicionesAnuales(TestCase):
         crear_orden_en(self.previa, f'CLI-PC-{self.previa.anio}-0001')
         crear_orden_en(self.previa, f'CLI-PC-{self.previa.anio}-0002', rut='44.444.444-4', nombre='Otro')
         preinscribir()
-        self.assertEqual(self.docente.get('/api/metricas/').json()['total'], 1)
-        post(self.docente, '/api/clinicas/seleccionar/', {'id': self.previa.id})
-        metricas = self.docente.get('/api/metricas/').json()
+        self.assertEqual(self.admin.get('/api/metricas/').json()['total'], 1)
+        post(self.admin, '/api/clinicas/seleccionar/', {'id': self.previa.id})
+        metricas = self.admin.get('/api/metricas/').json()
         self.assertEqual((metricas['total'], metricas['entregado'], metricas['clinica']['anio']), (2, 2, self.previa.anio))
 
     def test_06_listado_de_ediciones_y_seleccion_invalida(self):
-        r = self.docente.get('/api/clinicas/').json()['clinicas']
+        r = self.admin.get('/api/clinicas/').json()['clinicas']
         self.assertEqual({c['anio'] for c in r}, {self.actual.anio, self.previa.anio})
         self.assertEqual(sum(c['seleccionada'] for c in r), 1)
-        self.assertEqual(post(self.docente, '/api/clinicas/seleccionar/', {'id': 99999}).status_code, 404)
+        self.assertEqual(post(self.admin, '/api/clinicas/seleccionar/', {'id': 99999}).status_code, 404)
         self.assertEqual(Client().get('/api/clinicas/').status_code, 401)
+
+    def test_06b_sin_permiso_solo_se_ve_la_edicion_vigente(self):
+        """Docente, recepción y técnico no ven ediciones anteriores: ni en el listado, ni al elegirlas, ni por ID."""
+        orden_vieja = crear_orden_en(self.previa, f'CLI-PC-{self.previa.anio}-0001')
+        preinscribir()
+        tecnico = cliente_con_sesion('tecnico', 'tec', 'Técnico Uno')
+        for cliente in (self.docente, self.recepcion, tecnico):
+            listado = cliente.get('/api/clinicas/').json()['clinicas']
+            self.assertEqual([c['anio'] for c in listado], [self.actual.anio])
+            self.assertEqual(post(cliente, '/api/clinicas/seleccionar/', {'id': self.previa.id}).status_code, 403)
+            self.assertEqual(cliente.get(f'/api/ordenes/{orden_vieja.id}/').status_code, 403)
+        # Aunque la sesión venga con un año anterior (elegido cuando tenía permiso), ven la edición vigente
+        sesion = self.docente.session
+        sesion['clinica_id'] = self.previa.id
+        sesion.save()
+        self.assertEqual(self.ids(self.docente), {f'CLI-PC-{self.actual.anio}-0001'})
+        self.assertEqual(self.docente.get('/api/metricas/').json()['clinica']['anio'], self.actual.anio)
+
+    def test_06c_el_permiso_de_clinicas_por_ano_habilita_otro_perfil(self):
+        """Quien reciba «Clínicas por año: Consultar» en su perfil puede ver años anteriores."""
+        crear_orden_en(self.previa, f'CLI-PC-{self.previa.anio}-0001')
+        perfil = Perfil.objects.get(codigo='docente')
+        perfil.permisos = {**perfil.permisos, 'clinicas': ['C']}
+        perfil.save()
+        self.assertEqual(post(self.docente, '/api/clinicas/seleccionar/', {'id': self.previa.id}).status_code, 200)
+        self.assertEqual(self.ids(self.docente), {f'CLI-PC-{self.previa.anio}-0001'})
 
     def test_07_una_edicion_cerrada_es_solo_lectura(self):
         orden = crear_orden_en(self.previa, f'CLI-PC-{self.previa.anio}-0001')
@@ -218,9 +245,9 @@ class PruebasEncuestaPorAnio(BaseFlujo):
         post(Client(), f'/api/encuesta/{token}/', {'nota': 2})
         post(admin, f'/api/admin/clinicas/{actual.id}/cerrar/', {})
         post(admin, '/api/admin/clinicas/', {'anio': actual.anio + 1})
-        self.assertEqual(self.docente.get('/api/metricas/').json()['promedioSatisfaccion'], 5.0)   # año nuevo, sin encuestas
-        post(self.docente, '/api/clinicas/seleccionar/', {'id': actual.id})
-        self.assertEqual(self.docente.get('/api/metricas/').json()['promedioSatisfaccion'], 2.0)
+        self.assertEqual(admin.get('/api/metricas/').json()['promedioSatisfaccion'], 5.0)   # año nuevo, sin encuestas
+        post(admin, '/api/clinicas/seleccionar/', {'id': actual.id})
+        self.assertEqual(admin.get('/api/metricas/').json()['promedioSatisfaccion'], 2.0)
 
 
 class PruebasExportacionExcel(TestCase):
